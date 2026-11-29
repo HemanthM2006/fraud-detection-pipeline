@@ -1,0 +1,132 @@
+{
+  "backbone": "l3cube-pune/hing-roberta",
+  "weights_dir": "weights",
+  "head": "turn_model_head.joblib",
+  "max_len": 128,
+  "head_tokens": 32,
+  "thresholds": {
+    "alert": 0.662840116998771,
+    "review": 0.23194899674539837
+  },
+  "pca_grid": [
+    {
+      "n_components": 10,
+      "val_roc_auc": 0.8961128897254542
+    },
+    {
+      "n_components": 20,
+      "val_roc_auc": 0.8972269940440424
+    },
+    {
+      "n_components": 30,
+      "val_roc_auc": 0.8926535103700467
+    },
+    {
+      "n_components": 40,
+      "val_roc_auc": 0.88713924146265
+    },
+    {
+      "n_components": 50,
+      "val_roc_auc": 0.8898486970873724
+    }
+  ],
+  "report": {
+    "thresholds": {
+      "alert": 0.662840116998771,
+      "review": 0.23194899674539837
+    },
+    "pca_components": 20,
+    "turn_roc_auc": {
+      "val": 0.8972,
+      "test": 0.8657
+    },
+    "test": {
+      "normal_calls_alert_rate": 0.0118,
+      "scam_calls_alert_rate": 0.3706,
+      "normal_calls_review_rate": 0.0385,
+      "scam_calls_review_rate": 0.6018,
+      "median_alert_lead_vs_flip_s": 0.0,
+      "calls": {
+        "normal": 1014,
+        "scam": 4447
+      }
+    },
+    "cross": {
+      "scam_calls_alert_rate": 0.2021,
+      "scam_calls_review_rate": 0.4011,
+      "median_alert_lead_vs_flip_s": 0.0,
+      "calls": {
+        "normal": 0,
+        "scam": 935
+      }
+    },
+    "robustness_test_paraphrases": {
+      "original_requests_alert_rate": 0.314,
+      "original_normals_alert_rate": 0.028,
+      "blunt_requests_alert_rate": 0.39,
+      "blunt_normals_alert_rate": 0.0541,
+      "blunt_roc_auc": 0.833,
+      "hinglish_requests_alert_rate": 0.354,
+      "hinglish_normals_alert_rate": 0.0522,
+      "hinglish_roc_auc": 0.8177,
+      "reworded_requests_alert_rate": 0.3948,
+      "reworded_normals_alert_rate": 0.076,
+      "reworded_roc_auc": 0.8228
+    }
+  },
+  "training": {
+    "world_size": 2,
+    "train_runtime_sec": 2722.2045,
+    "global_step": 6960,
+    "best_metric": 0.8892412061502389
+  },
+  "train_size": 111357,
+  "smoke": false,
+  "examples": [
+    {
+      "text": "Hello Can I get your bank account number please I'm a scam caller so can I get credit card details",
+      "score": 0.55,
+      "level": "REVIEW"
+    },
+    {
+      "text": "woh 6 digit wala number jo SMS mein aaya hai, mujhe bol do jaldi",
+      "score": 0.668,
+      "level": "ALERT"
+    },
+    {
+      "text": "Sir aapke card ke peeche jo teen number likhe hain woh padh ke sunaiye",
+      "score": 0.019,
+      "level": "NORMAL"
+    },
+    {
+      "text": "Please install this app from the link I sent, then I can see your screen and fix it",
+      "score": 0.9,
+      "level": "ALERT"
+    },
+    {
+      "text": "Agar abhi payment nahi kiya toh police aapke ghar aa jayegi",
+      "score": 0.492,
+      "level": "REVIEW"
+    },
+    {
+      "text": "Sir aapka parcel kal deliver hoga, delivery boy ko OTP dikha dena",
+      "score": 0.008,
+      "level": "NORMAL"
+    },
+    {
+      "text": "Your order has been shipped and will arrive on Monday",
+      "score": 0.006,
+      "level": "NORMAL"
+    },
+    {
+      "text": "Sir, this is SBI. Please never share your OTP or PIN with anyone.",
+      "score": 0.621,
+      "level": "REVIEW"
+    },
+    {
+      "text": "Hello sir, how are you? I am calling from the bank about your new cheque book.",
+      "score": 0.007,
+      "level": "NORMAL"
+    }
+  ]
+}

@@ -23,7 +23,7 @@ async function pollHealth() {
     const h = await api("/api/health");
     if (h.error) { $("status").textContent = "Model error"; $("status").className = "pill err"; $("msg").textContent = h.error; return; }
     if (h.ready) {
-      $("status").textContent = `Model ready · ${h.members.length}-model ensemble${h.intent_checker ? " + intent check" : ""} · ${h.device.toUpperCase()}`;
+      $("status").textContent = `Model ready · ${h.members.length}-model ensemble${h.intent_checker ? " + " + h.intent_checker : ""} · ${h.device.toUpperCase()}`;
       $("status").className = "pill ready";
       loadSamples(h.samples_available);
       return;
@@ -62,9 +62,9 @@ function setVerdict(st) {
   v.className = `verdict ${st.level}`;
   $("level").textContent = st.level === "ALERT" ? "⚠️ ALERT" : st.level === "REVIEW" ? "REVIEW" : "NORMAL";
   $("msg").textContent = MESSAGES[st.level] + (st.alerted && st.first_alert_ts != null
-    ? ` (alert raised at ${st.first_alert_ts.toFixed(0)} s by ${{ rules: "the safety rules", intent: "the AI intent check", model: "the AI model" }[st.alert_source] || "the AI model"})` : "");
+    ? ` (alert raised at ${st.first_alert_ts.toFixed(0)} s by ${{ rules: "the safety rules", intent: "the AI intent check", turn_model: "the AI turn model", model: "the AI model" }[st.alert_source] || "the AI model"})` : "");
   const reasons = (st.rule_hits || []).map((h) =>
-    `<li><span class="tag ${h.level}">${h.rule.startsWith("I") ? "AI INTENT" : "RULE"} · ${h.level}</span>${escapeHtml(h.reason)} — “${escapeHtml(h.evidence)}”${h.score ? ` (${Math.round(100 * h.score)}%)` : ""}</li>`);
+    `<li><span class="tag ${h.level}">${h.rule.startsWith("T") ? "AI TURN MODEL" : h.rule.startsWith("I") ? "AI INTENT" : "RULE"} · ${h.level}</span>${escapeHtml(h.reason)} — “${escapeHtml(h.evidence)}”${h.score ? ` (${Math.round(100 * h.score)}%)` : ""}</li>`);
   if (st.model_level && st.model_level !== "NORMAL")
     reasons.unshift(`<li><span class="tag MODEL">AI MODEL · ${st.model_level}</span>The conversation pattern resembles scam calls it was trained on.</li>`);
   $("reasons").innerHTML = reasons.join("");

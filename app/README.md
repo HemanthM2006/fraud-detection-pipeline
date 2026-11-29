@@ -34,7 +34,11 @@ scikit-learn 1.6.1; newer versions load them with a warning.
 - Replaying 12 held-out calls through the app (strict policy, model + rules): 10/12 correct - 5/6 normal calls with no
   alert, 5/6 scam calls alerted (incl. all 3 unseen scam types). One ambiguous-normal call got a false ALERT; one short
   scam call only reached REVIEW.
-- A meaning-based "intent check" was tried and is **off** by default (see `outputs/experiments/README.md`).
+- **Turn model** (`src/turn_model.py`): a HingRoBERTa fine-tuned on single caller sentences checks each new caller
+  turn and raises REVIEW / ALERT (shown as "AI TURN MODEL"). Used automatically when
+  `outputs/models/turn_intent_model/weights/` exists (from the turn-model Kaggle run); `DISABLE_TURN_MODEL=1` turns it
+  off. On its own: ALERT on 1.2 % of held-out normal calls and 37 % of scam calls, and holds up on paraphrased wording
+  (see `outputs/models/README.md`). The earlier meaning-based "intent check" stays off (`outputs/experiments/README.md`).
 
 ## Known limits
 - The ML model learned from synthetic, scripted Hinglish call transcripts. Unusual phrasing (e.g. one blunt English

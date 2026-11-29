@@ -196,13 +196,16 @@ class CallSession:
             if new:
                 hits = hits + self.intents.check(new)
         for h in hits:                                   # remember every rule that ever fired in this call
-            if all(h["rule"] != r["rule"] for r in self.rule_hits):
+            prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
+            if prev is None:
                 self.rule_hits.append({**h, "timestamp": state["timestamp"]})
+            elif h["level"] == "ALERT" and self.rule_hits[prev]["level"] != "ALERT":
+                self.rule_hits[prev] = {**h, "timestamp": state["timestamp"]}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
         rule_level = self.rules.level_of(self.rule_hits)
         if rule_level == "ALERT" and not self.alerted:
             first = next(h for h in self.rule_hits if h["level"] == "ALERT")
             self.alerted, self.first_alert_ts = True, state["timestamp"]
-            self.alert_source = "intent" if first["rule"].startswith("I") else "rules"
+            self.alert_source = {"I": "intent", "T": "turn_model"}.get(first["rule"][0], "rules")
         if self.alerted:
             state["level"] = "ALERT"
         elif rule_level == "REVIEW" and state["level"] == "NORMAL":
