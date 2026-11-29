@@ -14,5 +14,5 @@ Goal: catch scam requests phrased in ways the keyword rules miss (e.g. "woh 6 di
      paraphrases above.
    Decision: not enabled in the app (opt-in with `ENABLE_INTENT_CHECK=1`). Results: `intent_checker_calibration.json`.
 
-Next step that would actually address unusual phrasing: fine-tune a turn-level classifier (labels from the chunk where
-each scam call turns fraudulent) with paraphrase / short-utterance augmentation.
+Follow-up: this was replaced by a fine-tuned turn-level classifier (`outputs/models/turn_intent_model/`, see
+`outputs/models/README.md`), which the app uses instead of this checker.

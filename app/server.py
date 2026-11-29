@@ -42,6 +42,9 @@ NORMAL_CASES = {"Clear Normal", "Ambiguous but Ultimately Normal"}
 # missed keyword-free paraphrases, see outputs/experiments/). Enable with environment variable ENABLE_INTENT_CHECK=1.
 INTENTS_CAL = ROOT / "outputs" / "experiments" / "intent_checker_calibration.json"
 INTENTS_ON = os.environ.get("ENABLE_INTENT_CHECK") == "1"
+# Turn-level scam-request model (src/turn_model.py): used automatically when its files exist; DISABLE_TURN_MODEL=1 turns it off.
+TURN_CFG = ROOT / "outputs" / "models" / "turn_intent_model" / "turn_model_config.json"
+TURN_ON = os.environ.get("DISABLE_TURN_MODEL") != "1"
 STATE = {"detector": None, "intents": None, "error": None, "loaded_at": None, "load_seconds": None}
 SESSIONS = {}
 LOCK = threading.Lock()   # one inference at a time (CPU)
@@ -51,9 +54,14 @@ def load_detector():
     t0 = time.time()
     try:
         STATE["detector"] = FraudDetector(str(CONFIG), device="cpu")
-        if INTENTS_ON and INTENTS_CAL.exists():                    # optional experimental intent checker
+        if TURN_ON and TURN_CFG.exists() and (TURN_CFG.parent / "weights" / "model.safetensors").exists():
+            from turn_model import TurnIntentModel
+            STATE["intents"] = TurnIntentModel(str(TURN_CFG), device="cpu")
+            STATE["intent_kind"] = "turn model"
+        elif INTENTS_ON and INTENTS_CAL.exists():                  # optional experimental intent checker
             from intent_checker import IntentChecker
             STATE["intents"] = IntentChecker(str(INTENTS_CAL), device="cpu")
+            STATE["intent_kind"] = "intent check (experimental)"
         STATE["load_seconds"] = round(time.time() - t0, 1)
         STATE["loaded_at"] = time.strftime("%H:%M:%S")
     except Exception as e:  # surfaced through /api/health
@@ -97,7 +105,7 @@ class Update(BaseModel):
 def health():
     d = STATE["detector"]
     return {"ready": d is not None, "error": STATE["error"], "device": getattr(d, "device", None),
-            "members": [m["seed"] for m in d.config["members"]] if d else None, "intent_checker": STATE["intents"] is not None,
+            "members": [m["seed"] for m in d.config["members"]] if d else None, "intent_checker": STATE.get("intent_kind"),
             "load_seconds": STATE["load_seconds"], "samples_available": DATA.exists()}
 
 
