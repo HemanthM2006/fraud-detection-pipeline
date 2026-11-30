@@ -1,0 +1,57 @@
+{
+  "calls": {
+    "test_normal": 40,
+    "test_scam": 20,
+    "cross_scam": 10
+  },
+  "policy": "strict",
+  "judge_model": "openai/gpt-oss-120b",
+  "judge_requests": 302,
+  "minutes": 31.8,
+  "cross_scam": {
+    "base": {
+      "alert_rate": 1.0,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 63.0
+    },
+    "judge": {
+      "alert_rate": 1.0,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 54.0
+    },
+    "newly_alerted_by_judge": 0,
+    "alerted_earlier_with_judge": 5,
+    "median_seconds_earlier": 39.0
+  },
+  "test_normal": {
+    "base": {
+      "alert_rate": 0.05,
+      "alert_or_review_rate": 0.45,
+      "median_first_alert_s": 37.5
+    },
+    "judge": {
+      "alert_rate": 0.05,
+      "alert_or_review_rate": 0.45,
+      "median_first_alert_s": 37.5
+    },
+    "newly_alerted_by_judge": 0,
+    "alerted_earlier_with_judge": 0,
+    "median_seconds_earlier": null,
+    "new_false_alarms": []
+  },
+  "test_scam": {
+    "base": {
+      "alert_rate": 0.95,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 33.0
+    },
+    "judge": {
+      "alert_rate": 0.95,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 33.0
+    },
+    "newly_alerted_by_judge": 0,
+    "alerted_earlier_with_judge": 10,
+    "median_seconds_earlier": 13.5
+  }
+}

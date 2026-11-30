@@ -169,7 +169,8 @@ class CallSession:
         self.ema, self.window = None, deque(maxlen=self.k)
         self.alerted, self.first_alert_ts, self.history = False, None, []
         self.alert_source, self.rule_hits, self._seen_turns = None, [], {}
-        self._judge_last = None                          # latest LLM-judge verdict (re-checked for support every update)
+        self._judge_last = None                          # latest LLM-judge SCAM verdict (re-checked for support every update)
+        self._judge_note = None                          # latest SUSPICIOUS / unsure verdict: shown, never raises the level
         self._judge_pending, self._judged_turns, self._judged_ts = False, 0, None
 
     def update_score(self, score, timestamp):
@@ -217,10 +218,15 @@ class CallSession:
             if self.judge is not None and not self.alerted and self._judge_due(turns, state["timestamp"], force_judge):
                 try:
                     judged = self.judge.check_call(cumulative_text)
-                    if judged:
-                        self._judge_last = judged[-1]
+                    status = getattr(self.judge, "last_status", None)
+                    if judged and judged[-1]["level"] == "NOTE":
+                        self._judge_note = judged[-1]
+                    elif judged:
+                        self._judge_last, self._judge_note = judged[-1], None
+                    elif status in ("ok", "cached"):     # the LLM now says NORMAL: drop an old note (never a SCAM verdict)
+                        self._judge_note = None
                     # quota busy -> keep the text pending and try again on a later update; otherwise it is done
-                    self._judge_pending = getattr(self.judge, "last_status", None) == "rate_limited"
+                    self._judge_pending = status == "rate_limited"
                 except Exception:                        # the judge is optional: never break the call on its errors
                     self._judge_pending = False
                 self._judged_turns, self._judged_ts = len(turns), state["timestamp"]
@@ -240,7 +246,9 @@ class CallSession:
             state["level"] = "REVIEW"
         state.update({"alerted": self.alerted, "first_alert_ts": self.first_alert_ts, "alert_source": self.alert_source,
                       "rule_hits": list(self.rule_hits),
-                      "judge_pending": bool(self.judge is not None and self._judge_pending and not self.alerted)})
+                      "judge_pending": bool(self.judge is not None and self._judge_pending and not self.alerted),
+                      "judge_note": ({k: self._judge_note[k] for k in ("reason", "evidence", "score")}
+                                     if self._judge_note is not None and self._judge_last is None else None)})
         return state
 
     def recheck_judge(self, cumulative_text):
@@ -262,12 +270,16 @@ class CallSession:
             self.rule_hits[prev] = {**h, "timestamp": timestamp}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
 
     def _resolve_judge(self, h):
-        """Ensemble vote for the LLM judge: an explicit scam (request / admission) alerts on the LLM's say-so; a scam
-        judged from context only alerts when a second, independent signal agrees: the trained turn model (any hit) or
-        another layer at ALERT. A keyword rule at REVIEW alone (e.g. the word "police") is too weak to count."""
+        """Ensemble vote for the LLM judge: a scam with a serious red flag (OTP / PIN / password, remote access, money,
+        admission - llm_judge.DECISIVE_RED_FLAGS) alerts on the LLM's say-so; any other scam verdict (context only, or
+        a request for account numbers / personal details, which genuine calls make too) alerts only when a second,
+        independent signal agrees: the trained turn model (any hit) or another layer at ALERT. A keyword rule at REVIEW
+        alone (e.g. the word "police") is too weak to count."""
         h = dict(h)
+        flag_text = {"secret_code": "asked for a secret code", "remote_access": "asked for remote access",
+                     "money": "asked for money", "admission": "admitted fraud"}
         if h.get("decisive"):
-            h["reason"] += " [decisive: explicit request or admission]"
+            h["reason"] += f" [decisive: {flag_text.get(h.get('red_flag'), 'serious red flag')}]"
         elif h.get("needs_support"):
             support = self.alerted or any(not r["rule"].startswith("J") and (r["rule"].startswith("T") or r["level"] == "ALERT")
                                           for r in self.rule_hits)

@@ -16,12 +16,16 @@ A simple web app around the final model: speak (or type, or replay a real held-o
 
 - **AI judge** (`src/llm_judge.py`, optional): an LLM on the Groq API (`openai/gpt-oss-120b`, fallback
   `qwen/qwen3.8-27b`) reads the last ~14 lines of the call whenever the caller says something new and returns
-  SCAM / SUSPICIOUS / NORMAL with a one-line reason (shown as "AI JUDGE"). Decision policy:
-  - **LLM alone (decisive):** confident SCAM with an *explicit* request (OTP / PIN / card / money / app install) or an
-    open admission ("I am a scam caller, I will take your money") → **ALERT** immediately.
-  - **Ensemble vote:** confident SCAM judged from *context only* (e.g. "Main Mumbai police cyber cell se bol raha hoon")
-    → ALERT only if a second signal agrees (any turn-model hit or another layer's ALERT), otherwise **REVIEW**.
-  - SUSPICIOUS or low-confidence SCAM → REVIEW.
+  SCAM / SUSPICIOUS / NORMAL, the most serious *red flag* so far and a one-line reason (shown as "AI JUDGE").
+  Decision policy (which red flags count is decided in code, `DECISIVE_RED_FLAGS`, not by the LLM):
+  - **LLM alone (decisive):** confident SCAM + a serious red flag - asked for an OTP / PIN / CVV / password, remote
+    access / app install, money / payment, or openly admitted fraud ("I am a scam caller…") → **ALERT** immediately.
+  - **Ensemble vote:** any other confident SCAM - context only (e.g. "Main Mumbai police cyber cell se bol raha hoon")
+    or a request for account numbers / personal details, which genuine calls make too → ALERT only if a second signal
+    agrees (any turn-model hit or another layer's ALERT), otherwise **REVIEW**.
+  - SUSPICIOUS or low-confidence SCAM → shown as an "AI JUDGE · NOTE", does **not** raise the level.
+  Why: version 1 let any request for bank details be decisive and warned on every SUSPICIOUS verdict; on 40 held-out
+  normal calls that raised false ALERTs from 5 % to 17.5 % (`outputs/experiments/judge_eval_v1.json`).
   It understands situations the trained models never saw (self-declared fraud, fake police, "son had an accident").
   On only when `GROQ_API_KEY` is set (copy `.env.example` to `.env`); `DISABLE_LLM_JUDGE=1` turns it off.
   All layers always run together; the judge is asked only when there is something complete to judge (a typed line,
