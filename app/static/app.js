@@ -23,7 +23,7 @@ async function pollHealth() {
     const h = await api("/api/health");
     if (h.error) { $("status").textContent = "Model error"; $("status").className = "pill err"; $("msg").textContent = h.error; return; }
     if (h.ready) {
-      $("status").textContent = `Model ready · ${h.members.length}-model ensemble${h.intent_checker ? " + " + h.intent_checker : ""} · ${h.device.toUpperCase()}`;
+      $("status").textContent = `Model ready · ${h.members.length}-model ensemble${h.intent_checker ? " + " + h.intent_checker : ""}${h.judge && h.judge.active ? " + AI judge" : ""} · ${h.device.toUpperCase()}`;
       $("status").className = "pill ready";
       loadSamples(h.samples_available);
       return;
@@ -34,7 +34,7 @@ async function pollHealth() {
 
 async function newSession() {
   const s = await api("/api/sessions", { policy: $("policySel").value });
-  session = s; lines = []; history = []; t0 = performance.now(); lastSent = "";
+  session = s; lines = []; history = []; t0 = performance.now(); lastSent = ""; queued = null;
   renderTranscript(); drawChart(); setVerdict(null);
   $("meterReview").style.left = `${(100 * s.tau_review / s.tau_alert).toFixed(1)}%`;
 }
@@ -43,15 +43,38 @@ function transcriptText() {
   return lines.map((l) => `${l.speaker}: ${l.text}`).join("\n");
 }
 
-async function score(text, ts, audio) {
-  if (!session || busy) return;
+let queued = null;                                                                 // newest update that arrived while busy
+async function score(text, ts, audio, forceJudge = false) {
+  if (!session) return;
+  if (busy) { queued = { text, ts, audio, forceJudge: forceJudge || (queued && queued.forceJudge) }; return; }
   busy = true;
+  const sid = session.session_id;
   try {
-    const st = await api(`/api/sessions/${session.session_id}/update`, { transcript: text, timestamp: ts, audio });
-    history.push(st);
-    setVerdict(st); drawChart();
+    const st = await api(`/api/sessions/${sid}/update`, { transcript: text, timestamp: ts, audio, force_judge: forceJudge });
+    if (session && session.session_id === sid) { history.push(st); setVerdict(st); drawChart(); }
   } catch (e) { $("msg").textContent = "Error: " + e.message; }
   busy = false;
+  if (queued) { const q = queued; queued = null; if (session && session.session_id === sid) await score(q.text, q.ts, q.audio, q.forceJudge); }
+  else scheduleRecheck(sid, 0);
+}
+
+// The AI judge shares a small free quota; if it postponed a typed line, ask it again a few seconds later
+// (live mic and replay send new updates anyway). Only the judge re-runs - the chunk is not scored twice.
+let recheckTimer = null;
+function scheduleRecheck(sid, tries) {
+  clearTimeout(recheckTimer);
+  const last = history[history.length - 1];
+  if (!last || !last.judge_pending || recording || replaying || tries >= 8) return;
+  recheckTimer = setTimeout(async () => {
+    if (!session || session.session_id !== sid || busy || queued) return;
+    busy = true;
+    try {
+      const st = await api(`/api/sessions/${sid}/recheck`, { transcript: transcriptText() });
+      if (session && session.session_id === sid) { history[history.length - 1] = st; setVerdict(st); drawChart(); }
+    } catch (e) { /* optional layer: ignore */ }
+    busy = false;
+    scheduleRecheck(sid, tries + 1);
+  }, 5000);
 }
 
 // ---------------------------------------------------------------- display
@@ -62,9 +85,9 @@ function setVerdict(st) {
   v.className = `verdict ${st.level}`;
   $("level").textContent = st.level === "ALERT" ? "⚠️ ALERT" : st.level === "REVIEW" ? "REVIEW" : "NORMAL";
   $("msg").textContent = MESSAGES[st.level] + (st.alerted && st.first_alert_ts != null
-    ? ` (alert raised at ${st.first_alert_ts.toFixed(0)} s by ${{ rules: "the safety rules", intent: "the AI intent check", turn_model: "the AI turn model", model: "the AI model" }[st.alert_source] || "the AI model"})` : "");
+    ? ` (alert raised at ${st.first_alert_ts.toFixed(0)} s by ${{ rules: "the safety rules", intent: "the AI intent check", turn_model: "the AI turn model", judge: "the AI judge", model: "the AI model" }[st.alert_source] || "the AI model"})` : "");
   const reasons = (st.rule_hits || []).map((h) =>
-    `<li><span class="tag ${h.level}">${h.rule.startsWith("T") ? "AI TURN MODEL" : h.rule.startsWith("I") ? "AI INTENT" : "RULE"} · ${h.level}</span>${escapeHtml(h.reason)} — “${escapeHtml(h.evidence)}”${h.score ? ` (${Math.round(100 * h.score)}%)` : ""}</li>`);
+    `<li><span class="tag ${h.level}">${h.rule.startsWith("J") ? "AI JUDGE" : h.rule.startsWith("T") ? "AI TURN MODEL" : h.rule.startsWith("I") ? "AI INTENT" : "RULE"} · ${h.level}</span>${escapeHtml(h.reason)} — “${escapeHtml(h.evidence)}”${h.score ? ` (${Math.round(100 * h.score)}%)` : ""}</li>`);
   if (st.model_level && st.model_level !== "NORMAL")
     reasons.unshift(`<li><span class="tag MODEL">AI MODEL · ${st.model_level}</span>The conversation pattern resembles scam calls it was trained on.</li>`);
   $("reasons").innerHTML = reasons.join("");
@@ -160,7 +183,7 @@ async function addTyped(spk) {
   if (!session) await newSession();
   addLine(spk, $("lineInput").value); $("lineInput").value = "";
   const ts = 3 * (history.length + 1);                                            // each line = next 3-second chunk
-  await score(transcriptText(), ts, {});
+  await score(transcriptText(), ts, {}, true);
 }
 
 // ---------------------------------------------------------------- replay held-out calls

@@ -146,7 +146,7 @@ class CallSession:
     # use_rules=True adds the transparent IF-THEN safety rules (src/scam_rules.py): a caller asking for an
     # OTP / PIN / CVV / password, a remote-access app or gift cards raises ALERT at once; detail requests,
     # payment demands and threats raise REVIEW. Rules can only raise the level, never lower the model's.
-    def __init__(self, detector, policy=None, use_rules=True, intent_checker=None):
+    def __init__(self, detector, policy=None, use_rules=True, intent_checker=None, judge=None):
         p = dict(policy or detector.config["alert_policy"])
         self.detector = detector
         self.rules = None
@@ -159,6 +159,8 @@ class CallSession:
         # Optional zero-shot intent checker (src/intent_checker.py): checks each NEW caller turn for
         # credential / remote-access / money / threat requests, whatever the wording.
         self.intents = intent_checker if self.rules is not None else None
+        # Optional LLM judge (src/llm_judge.py): reads the call so far whenever the caller says something new.
+        self.judge = judge if self.rules is not None else None
         self.alpha, self.k = float(p["alpha"]), int(p["k"])
         self.tau_alert, self.tau_review = float(p["tau_alert"]), float(p["tau_review"])
         self.reset()
@@ -167,6 +169,8 @@ class CallSession:
         self.ema, self.window = None, deque(maxlen=self.k)
         self.alerted, self.first_alert_ts, self.history = False, None, []
         self.alert_source, self.rule_hits, self._seen_turns = None, [], {}
+        self._judge_last = None                          # latest LLM-judge verdict (re-checked for support every update)
+        self._judge_pending, self._judged_turns, self._judged_ts = False, 0, None
 
     def update_score(self, score, timestamp):
         score = float(score)
@@ -182,34 +186,94 @@ class CallSession:
         self.history.append(state)
         return state
 
-    def update(self, cumulative_text, audio_json, timestamp):
+    def update(self, cumulative_text, audio_json, timestamp, force_judge=False):
         state = self.update_score(self.detector.score([cumulative_text], [audio_json], [timestamp])[0], timestamp)
-        return self.apply_rules(state, cumulative_text) if self.rules else state
+        return self.apply_rules(state, cumulative_text, force_judge) if self.rules else state
 
-    def apply_rules(self, state, cumulative_text):
+    JUDGE_RETRY_SECONDS = 9.0                            # call time between judgements of a still-growing caller turn
+
+    def _judge_due(self, turns, timestamp, force):
+        """Ask the LLM only when there is something complete to judge - keeps a live call within the free quota:
+        a typed line (force), a new caller turn, a finished sentence, or pending text after JUDGE_RETRY_SECONDS."""
+        if not self._judge_pending:
+            return False
+        if force or len(turns) > self._judged_turns or self._judged_ts is None:
+            return True
+        if turns and re.search(r"[.?!।]\s*$", turns[-1]):
+            return True
+        return timestamp - self._judged_ts >= self.JUDGE_RETRY_SECONDS
+
+    def apply_rules(self, state, cumulative_text, force_judge=False):
         state["model_level"] = state["level"]            # what the ML model alone says
         hits = self.rules.evaluate(cumulative_text)
-        if self.intents is not None:
+        if self.intents is not None or self.judge is not None:
             turns = self.rules.caller_lines(cumulative_text)
             new = [t for k, t in enumerate(turns) if self._seen_turns.get(k) != t]
             self._seen_turns.update(dict(enumerate(turns)))
-            if new:
+            if new and self.intents is not None:
                 hits = hits + self.intents.check(new)
+            if new and self.judge is not None:
+                self._judge_pending = True
+            if self.judge is not None and not self.alerted and self._judge_due(turns, state["timestamp"], force_judge):
+                try:
+                    judged = self.judge.check_call(cumulative_text)
+                    if judged:
+                        self._judge_last = judged[-1]
+                    # quota busy -> keep the text pending and try again on a later update; otherwise it is done
+                    self._judge_pending = getattr(self.judge, "last_status", None) == "rate_limited"
+                except Exception:                        # the judge is optional: never break the call on its errors
+                    self._judge_pending = False
+                self._judged_turns, self._judged_ts = len(turns), state["timestamp"]
         for h in hits:                                   # remember every rule that ever fired in this call
-            prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
-            if prev is None:
-                self.rule_hits.append({**h, "timestamp": state["timestamp"]})
-            elif h["level"] == "ALERT" and self.rule_hits[prev]["level"] != "ALERT":
-                self.rule_hits[prev] = {**h, "timestamp": state["timestamp"]}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
+            self._remember(h, state["timestamp"])
+        if self._judge_last is not None:                 # LLM judge: decisive on its own, otherwise needs a second signal
+            self._remember(self._resolve_judge(self._judge_last), state["timestamp"])
         rule_level = self.rules.level_of(self.rule_hits)
         if rule_level == "ALERT" and not self.alerted:
-            first = next(h for h in self.rule_hits if h["level"] == "ALERT")
+            now = [h for h in self.rule_hits if h["level"] == "ALERT" and h["timestamp"] == state["timestamp"]]
+            first = (now or [h for h in self.rule_hits if h["level"] == "ALERT"])[0]
             self.alerted, self.first_alert_ts = True, state["timestamp"]
-            self.alert_source = {"I": "intent", "T": "turn_model"}.get(first["rule"][0], "rules")
+            self.alert_source = {"I": "intent", "T": "turn_model", "J": "judge"}.get(first["rule"][0], "rules")
         if self.alerted:
             state["level"] = "ALERT"
         elif rule_level == "REVIEW" and state["level"] == "NORMAL":
             state["level"] = "REVIEW"
         state.update({"alerted": self.alerted, "first_alert_ts": self.first_alert_ts, "alert_source": self.alert_source,
-                      "rule_hits": list(self.rule_hits)})
+                      "rule_hits": list(self.rule_hits),
+                      "judge_pending": bool(self.judge is not None and self._judge_pending and not self.alerted)})
         return state
+
+    def recheck_judge(self, cumulative_text):
+        """Retry a judgement the LLM quota postponed, WITHOUT re-scoring the chunk (the ML model's smoothing is
+        untouched). Returns the refreshed state of the latest chunk."""
+        if not self.history:
+            return None
+        state = dict(self.history[-1])
+        state["level"] = state.get("model_level", state["level"])
+        state = self.apply_rules(state, cumulative_text, force_judge=True)
+        self.history[-1] = state
+        return state
+
+    def _remember(self, h, timestamp):
+        prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
+        if prev is None:
+            self.rule_hits.append({**h, "timestamp": timestamp})
+        elif h["level"] == "ALERT" and self.rule_hits[prev]["level"] != "ALERT":
+            self.rule_hits[prev] = {**h, "timestamp": timestamp}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
+
+    def _resolve_judge(self, h):
+        """Ensemble vote for the LLM judge: an explicit scam (request / admission) alerts on the LLM's say-so; a scam
+        judged from context only alerts when a second, independent signal agrees: the trained turn model (any hit) or
+        another layer at ALERT. A keyword rule at REVIEW alone (e.g. the word "police") is too weak to count."""
+        h = dict(h)
+        if h.get("decisive"):
+            h["reason"] += " [decisive: explicit request or admission]"
+        elif h.get("needs_support"):
+            support = self.alerted or any(not r["rule"].startswith("J") and (r["rule"].startswith("T") or r["level"] == "ALERT")
+                                          for r in self.rule_hits)
+            if support:
+                h["reason"] += " [confirmed by another layer]"
+            else:
+                h["level"] = "REVIEW"
+                h["reason"] += " [ALERT needs a second signal]"
+        return h

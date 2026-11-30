@@ -14,6 +14,27 @@ A simple web app around the final model: speak (or type, or replay a real held-o
   postal "pin code", delivery-person OTPs and in-app login instructions are excluded.
   On 1,014 held-out *normal* calls the ALERT rules fire on 0.9 %.
 
+- **AI judge** (`src/llm_judge.py`, optional): an LLM on the Groq API (`openai/gpt-oss-120b`, fallback
+  `qwen/qwen3.8-27b`) reads the last ~14 lines of the call whenever the caller says something new and returns
+  SCAM / SUSPICIOUS / NORMAL with a one-line reason (shown as "AI JUDGE"). Decision policy:
+  - **LLM alone (decisive):** confident SCAM with an *explicit* request (OTP / PIN / card / money / app install) or an
+    open admission ("I am a scam caller, I will take your money") → **ALERT** immediately.
+  - **Ensemble vote:** confident SCAM judged from *context only* (e.g. "Main Mumbai police cyber cell se bol raha hoon")
+    → ALERT only if a second signal agrees (any turn-model hit or another layer's ALERT), otherwise **REVIEW**.
+  - SUSPICIOUS or low-confidence SCAM → REVIEW.
+  It understands situations the trained models never saw (self-declared fraud, fake police, "son had an accident").
+  On only when `GROQ_API_KEY` is set (copy `.env.example` to `.env`); `DISABLE_LLM_JUDGE=1` turns it off.
+  All layers always run together; the judge is asked only when there is something complete to judge (a typed line,
+  a new caller turn, a finished sentence, or still-growing speech every 9 s of call time) and no longer once the call
+  is at ALERT. Free-quota safe: a per-model token budget (7,000 of Groq's 8,000 tokens/min; ~6 checks/min per model,
+  fallback model has its own quota), Groq's `retry-after` is honoured on HTTP 429, and a postponed typed line is
+  re-checked a few seconds later (`/api/sessions/{id}/recheck`, judge only - the chunk is not scored twice).
+  Fail-safe: no key, no internet or a timeout just skips this layer (30 s pause after a network failure).
+  Needs internet; free-tier call text goes to Groq.
+  (A "switch" that sends ICFD-like calls only to the trained models and other calls only to the LLM was tested and
+  rejected: novelty scores in two embedding spaces could not separate ICFD test calls from unusual calls -
+  see `outputs/experiments/README.md`.)
+
 ## Run
 
 ```bash
