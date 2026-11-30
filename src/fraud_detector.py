@@ -169,6 +169,7 @@ class CallSession:
         self.ema, self.window = None, deque(maxlen=self.k)
         self.alerted, self.first_alert_ts, self.history = False, None, []
         self.alert_source, self.rule_hits, self._seen_turns = None, [], {}
+        self._judge_last = None                          # latest LLM-judge verdict (re-checked for support every update)
 
     def update_score(self, score, timestamp):
         score = float(score)
@@ -199,18 +200,19 @@ class CallSession:
                 hits = hits + self.intents.check(new)
             if new and self.judge is not None:
                 try:
-                    hits = hits + self.judge.check_call(cumulative_text)
+                    judged = self.judge.check_call(cumulative_text)
+                    if judged:
+                        self._judge_last = judged[-1]
                 except Exception:                        # the judge is optional: never break the call on its errors
                     pass
         for h in hits:                                   # remember every rule that ever fired in this call
-            prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
-            if prev is None:
-                self.rule_hits.append({**h, "timestamp": state["timestamp"]})
-            elif h["level"] == "ALERT" and self.rule_hits[prev]["level"] != "ALERT":
-                self.rule_hits[prev] = {**h, "timestamp": state["timestamp"]}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
+            self._remember(h, state["timestamp"])
+        if self._judge_last is not None:                 # LLM judge: decisive on its own, otherwise needs a second signal
+            self._remember(self._resolve_judge(self._judge_last), state["timestamp"])
         rule_level = self.rules.level_of(self.rule_hits)
         if rule_level == "ALERT" and not self.alerted:
-            first = next(h for h in self.rule_hits if h["level"] == "ALERT")
+            now = [h for h in self.rule_hits if h["level"] == "ALERT" and h["timestamp"] == state["timestamp"]]
+            first = (now or [h for h in self.rule_hits if h["level"] == "ALERT"])[0]
             self.alerted, self.first_alert_ts = True, state["timestamp"]
             self.alert_source = {"I": "intent", "T": "turn_model", "J": "judge"}.get(first["rule"][0], "rules")
         if self.alerted:
@@ -220,3 +222,27 @@ class CallSession:
         state.update({"alerted": self.alerted, "first_alert_ts": self.first_alert_ts, "alert_source": self.alert_source,
                       "rule_hits": list(self.rule_hits)})
         return state
+
+    def _remember(self, h, timestamp):
+        prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
+        if prev is None:
+            self.rule_hits.append({**h, "timestamp": timestamp})
+        elif h["level"] == "ALERT" and self.rule_hits[prev]["level"] != "ALERT":
+            self.rule_hits[prev] = {**h, "timestamp": timestamp}   # same rule escalated (e.g. turn model REVIEW -> ALERT)
+
+    def _resolve_judge(self, h):
+        """Ensemble vote for the LLM judge: an explicit scam (request / admission) alerts on the LLM's say-so; a scam
+        judged from context only alerts when a second, independent signal agrees: the trained turn model (any hit) or
+        another layer at ALERT. A keyword rule at REVIEW alone (e.g. the word "police") is too weak to count."""
+        h = dict(h)
+        if h.get("decisive"):
+            h["reason"] += " [decisive: explicit request or admission]"
+        elif h.get("needs_support"):
+            support = self.alerted or any(not r["rule"].startswith("J") and (r["rule"].startswith("T") or r["level"] == "ALERT")
+                                          for r in self.rule_hits)
+            if support:
+                h["reason"] += " [confirmed by another layer]"
+            else:
+                h["level"] = "REVIEW"
+                h["reason"] += " [ALERT needs a second signal]"
+        return h
