@@ -170,6 +170,7 @@ class CallSession:
         self.alerted, self.first_alert_ts, self.history = False, None, []
         self.alert_source, self.rule_hits, self._seen_turns = None, [], {}
         self._judge_last = None                          # latest LLM-judge verdict (re-checked for support every update)
+        self._judge_pending, self._judged_turns, self._judged_ts = False, 0, None
 
     def update_score(self, score, timestamp):
         score = float(score)
@@ -185,11 +186,24 @@ class CallSession:
         self.history.append(state)
         return state
 
-    def update(self, cumulative_text, audio_json, timestamp):
+    def update(self, cumulative_text, audio_json, timestamp, force_judge=False):
         state = self.update_score(self.detector.score([cumulative_text], [audio_json], [timestamp])[0], timestamp)
-        return self.apply_rules(state, cumulative_text) if self.rules else state
+        return self.apply_rules(state, cumulative_text, force_judge) if self.rules else state
 
-    def apply_rules(self, state, cumulative_text):
+    JUDGE_RETRY_SECONDS = 9.0                            # call time between judgements of a still-growing caller turn
+
+    def _judge_due(self, turns, timestamp, force):
+        """Ask the LLM only when there is something complete to judge - keeps a live call within the free quota:
+        a typed line (force), a new caller turn, a finished sentence, or pending text after JUDGE_RETRY_SECONDS."""
+        if not self._judge_pending:
+            return False
+        if force or len(turns) > self._judged_turns or self._judged_ts is None:
+            return True
+        if turns and re.search(r"[.?!।]\s*$", turns[-1]):
+            return True
+        return timestamp - self._judged_ts >= self.JUDGE_RETRY_SECONDS
+
+    def apply_rules(self, state, cumulative_text, force_judge=False):
         state["model_level"] = state["level"]            # what the ML model alone says
         hits = self.rules.evaluate(cumulative_text)
         if self.intents is not None or self.judge is not None:
@@ -199,12 +213,17 @@ class CallSession:
             if new and self.intents is not None:
                 hits = hits + self.intents.check(new)
             if new and self.judge is not None:
+                self._judge_pending = True
+            if self.judge is not None and not self.alerted and self._judge_due(turns, state["timestamp"], force_judge):
                 try:
                     judged = self.judge.check_call(cumulative_text)
                     if judged:
                         self._judge_last = judged[-1]
+                    # quota busy -> keep the text pending and try again on a later update; otherwise it is done
+                    self._judge_pending = getattr(self.judge, "last_status", None) == "rate_limited"
                 except Exception:                        # the judge is optional: never break the call on its errors
-                    pass
+                    self._judge_pending = False
+                self._judged_turns, self._judged_ts = len(turns), state["timestamp"]
         for h in hits:                                   # remember every rule that ever fired in this call
             self._remember(h, state["timestamp"])
         if self._judge_last is not None:                 # LLM judge: decisive on its own, otherwise needs a second signal
@@ -220,7 +239,19 @@ class CallSession:
         elif rule_level == "REVIEW" and state["level"] == "NORMAL":
             state["level"] = "REVIEW"
         state.update({"alerted": self.alerted, "first_alert_ts": self.first_alert_ts, "alert_source": self.alert_source,
-                      "rule_hits": list(self.rule_hits)})
+                      "rule_hits": list(self.rule_hits),
+                      "judge_pending": bool(self.judge is not None and self._judge_pending and not self.alerted)})
+        return state
+
+    def recheck_judge(self, cumulative_text):
+        """Retry a judgement the LLM quota postponed, WITHOUT re-scoring the chunk (the ML model's smoothing is
+        untouched). Returns the refreshed state of the latest chunk."""
+        if not self.history:
+            return None
+        state = dict(self.history[-1])
+        state["level"] = state.get("model_level", state["level"])
+        state = self.apply_rules(state, cumulative_text, force_judge=True)
+        self.history[-1] = state
         return state
 
     def _remember(self, h, timestamp):

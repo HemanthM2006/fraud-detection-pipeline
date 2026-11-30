@@ -107,6 +107,7 @@ class Update(BaseModel):
     transcript: str
     timestamp: float
     audio: Optional[dict] = None
+    force_judge: bool = False          # typed line = a complete input: let the AI judge look at it now
 
 
 @app.get("/api/health")
@@ -142,7 +143,27 @@ def update(sid: str, req: Update):
         raise HTTPException(404, "Unknown session")
     t0 = time.perf_counter()
     with LOCK:
-        st = s["session"].update(req.transcript, json.dumps(req.audio or {}), req.timestamp)
+        st = s["session"].update(req.transcript, json.dumps(req.audio or {}), req.timestamp, force_judge=req.force_judge)
+    pol = s["policy"]
+    return {**st, "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "risk_index": st["smoothed_score"] / pol["tau_alert"], "review_index": pol["tau_review"] / pol["tau_alert"]}
+
+
+class Recheck(BaseModel):
+    transcript: str
+
+
+@app.post("/api/sessions/{sid}/recheck")
+def recheck(sid: str, req: Recheck):
+    """Re-run only the AI judge on the current transcript (used when the free-quota limiter postponed it)."""
+    s = SESSIONS.get(sid)
+    if s is None:
+        raise HTTPException(404, "Unknown session")
+    t0 = time.perf_counter()
+    with LOCK:
+        st = s["session"].recheck_judge(req.transcript)
+    if st is None:
+        raise HTTPException(409, "Nothing to re-check yet")
     pol = s["policy"]
     return {**st, "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
             "risk_index": st["smoothed_score"] / pol["tau_alert"], "review_index": pol["tau_review"] / pol["tau_alert"]}

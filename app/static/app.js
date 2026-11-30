@@ -34,7 +34,7 @@ async function pollHealth() {
 
 async function newSession() {
   const s = await api("/api/sessions", { policy: $("policySel").value });
-  session = s; lines = []; history = []; t0 = performance.now(); lastSent = "";
+  session = s; lines = []; history = []; t0 = performance.now(); lastSent = ""; queued = null;
   renderTranscript(); drawChart(); setVerdict(null);
   $("meterReview").style.left = `${(100 * s.tau_review / s.tau_alert).toFixed(1)}%`;
 }
@@ -43,15 +43,38 @@ function transcriptText() {
   return lines.map((l) => `${l.speaker}: ${l.text}`).join("\n");
 }
 
-async function score(text, ts, audio) {
-  if (!session || busy) return;
+let queued = null;                                                                 // newest update that arrived while busy
+async function score(text, ts, audio, forceJudge = false) {
+  if (!session) return;
+  if (busy) { queued = { text, ts, audio, forceJudge: forceJudge || (queued && queued.forceJudge) }; return; }
   busy = true;
+  const sid = session.session_id;
   try {
-    const st = await api(`/api/sessions/${session.session_id}/update`, { transcript: text, timestamp: ts, audio });
-    history.push(st);
-    setVerdict(st); drawChart();
+    const st = await api(`/api/sessions/${sid}/update`, { transcript: text, timestamp: ts, audio, force_judge: forceJudge });
+    if (session && session.session_id === sid) { history.push(st); setVerdict(st); drawChart(); }
   } catch (e) { $("msg").textContent = "Error: " + e.message; }
   busy = false;
+  if (queued) { const q = queued; queued = null; if (session && session.session_id === sid) await score(q.text, q.ts, q.audio, q.forceJudge); }
+  else scheduleRecheck(sid, 0);
+}
+
+// The AI judge shares a small free quota; if it postponed a typed line, ask it again a few seconds later
+// (live mic and replay send new updates anyway). Only the judge re-runs - the chunk is not scored twice.
+let recheckTimer = null;
+function scheduleRecheck(sid, tries) {
+  clearTimeout(recheckTimer);
+  const last = history[history.length - 1];
+  if (!last || !last.judge_pending || recording || replaying || tries >= 8) return;
+  recheckTimer = setTimeout(async () => {
+    if (!session || session.session_id !== sid || busy || queued) return;
+    busy = true;
+    try {
+      const st = await api(`/api/sessions/${sid}/recheck`, { transcript: transcriptText() });
+      if (session && session.session_id === sid) { history[history.length - 1] = st; setVerdict(st); drawChart(); }
+    } catch (e) { /* optional layer: ignore */ }
+    busy = false;
+    scheduleRecheck(sid, tries + 1);
+  }, 5000);
 }
 
 // ---------------------------------------------------------------- display
@@ -160,7 +183,7 @@ async function addTyped(spk) {
   if (!session) await newSession();
   addLine(spk, $("lineInput").value); $("lineInput").value = "";
   const ts = 3 * (history.length + 1);                                            // each line = next 3-second chunk
-  await score(transcriptText(), ts, {});
+  await score(transcriptText(), ts, {}, true);
 }
 
 // ---------------------------------------------------------------- replay held-out calls

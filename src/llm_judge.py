@@ -49,6 +49,10 @@ Reply with JSON only: {"verdict": "SCAM" | "SUSPICIOUS" | "NORMAL", "explicit": 
 "scam_type": "<2-4 words or none>", "confidence": <number 0 to 1>, "reason": "<one short sentence in English>"}"""
 
 
+class RateLimited(Exception):
+    pass
+
+
 def _read_env_file(path):
     vals = {}
     try:
@@ -62,14 +66,23 @@ def _read_env_file(path):
 
 
 class GroqJudge:
+    # Groq free plan (checked from the API's x-ratelimit headers): 8,000 tokens / minute and 1,000 requests / day,
+    # per model. We keep a safety margin and track each model separately; the fallback model has its own quota.
+    TOKENS_PER_MINUTE = 7000
+    OUTPUT_TOKEN_ESTIMATE = 450                                  # JSON verdict + low-effort reasoning
+
     def __init__(self, api_key, model=DEFAULT_MODEL, fallback_model=FALLBACK_MODEL, timeout=8.0, context_lines=14,
-                 max_calls_per_minute=25, alert_confidence=0.6):
+                 alert_confidence=0.6):
         self.api_key, self.model, self.fallback_model = api_key, model, fallback_model
-        self.timeout, self.context_lines = timeout, context_lines
-        self.max_calls_per_minute, self.alert_confidence = max_calls_per_minute, alert_confidence
-        self._calls, self._cache, self._lock = deque(), {}, threading.Lock()
+        self.models = [model] + ([fallback_model] if fallback_model and fallback_model != model else [])
+        self.timeout, self.context_lines, self.alert_confidence = timeout, context_lines, alert_confidence
+        self._usage = {m: deque() for m in self.models}           # (time, tokens) per model, last 60 s
+        self._blocked_until = {m: 0.0 for m in self.models}       # set from Groq's retry-after on HTTP 429
+        self._cache, self._lock = {}, threading.Lock()
         self.disabled_reason, self.last_error, self.last_latency_ms = None, None, None
-        self._backoff_until = 0.0                                # after a failure, pause so a bad network never slows the app
+        self.last_status = None    # ok | cached | rate_limited | unavailable | disabled | no_caller
+        self._backoff_until = 0.0                                # after a network failure, pause so the app never slows
+        self._last_usage_tokens = 0
         self._client = httpx.Client(timeout=timeout)
 
     @classmethod
@@ -96,15 +109,31 @@ class GroqJudge:
             out.append(line)
         return "\n".join(out[-context_lines:])
 
-    def _rate_ok(self):
+    def _estimate_tokens(self, transcript):
+        return (len(SYSTEM_PROMPT) + len(transcript)) // 3 + 40 + self.OUTPUT_TOKEN_ESTIMATE
+
+    def _reserve(self, model, tokens):
+        """Book `tokens` against the model's per-minute budget; False if it would exceed it or the model is blocked."""
         now = time.time()
         with self._lock:
-            while self._calls and now - self._calls[0] > 60:
-                self._calls.popleft()
-            if len(self._calls) >= self.max_calls_per_minute:
+            if now < self._blocked_until[model]:
                 return False
-            self._calls.append(now)
+            q = self._usage[model]
+            while q and now - q[0][0] > 60:
+                q.popleft()
+            if sum(t for _, t in q) + tokens > self.TOKENS_PER_MINUTE:
+                return False
+            q.append((now, tokens))
             return True
+
+    def _settle(self, model, estimated, actual):
+        """Replace the estimate with the real token count the API reported."""
+        with self._lock:
+            q = self._usage[model]
+            for i in range(len(q) - 1, -1, -1):
+                if q[i][1] == estimated:
+                    q[i] = (q[i][0], actual)
+                    break
 
     def _request(self, model, transcript):
         body = {"model": model, "temperature": 0, "max_completion_tokens": 700,
@@ -116,8 +145,18 @@ class GroqJudge:
         r = self._client.post(API_URL, json=body, headers={"Authorization": f"Bearer {self.api_key}"})
         if r.status_code in (401, 403):
             self.disabled_reason = f"Groq rejected the API key (HTTP {r.status_code})"
+        if r.status_code == 429:                                   # quota hit: pause only this model, as Groq asks
+            try:
+                wait = float(r.headers.get("retry-after", "20"))
+            except ValueError:
+                wait = 20.0
+            with self._lock:
+                self._blocked_until[model] = time.time() + min(max(wait, 1.0), 3600.0)
+            raise RateLimited(f"{model}: HTTP 429, retry after {wait:.0f} s")
         r.raise_for_status()
-        text = r.json()["choices"][0]["message"]["content"] or ""
+        payload = r.json()
+        self._last_usage_tokens = int((payload.get("usage") or {}).get("total_tokens") or 0)
+        text = payload["choices"][0]["message"]["content"] or ""
         m = re.search(r"\{.*\}", text, re.S)
         data = json.loads(m.group(0) if m else text)
         verdict = str(data.get("verdict", "")).strip().upper()
@@ -134,31 +173,50 @@ class GroqJudge:
                 "reason": str(data.get("reason") or "").strip()[:200], "model": model}
 
     def judge(self, cumulative_text):
-        """Raw verdict dict for the transcript, or None if the layer is unavailable / failed."""
+        """Raw verdict dict for the transcript, or None. `last_status` says why (rate_limited = try again later)."""
         transcript = self.format_transcript(cumulative_text, self.context_lines)
-        if self.disabled_reason or "Caller:" not in transcript:
+        if self.disabled_reason:
+            self.last_status = "disabled"
+            return None
+        if "Caller:" not in transcript:
+            self.last_status = "no_caller"
             return None
         if transcript in self._cache:
+            self.last_status = "cached"
             return self._cache[transcript]
         if time.time() < self._backoff_until:
+            self.last_status = "unavailable"
             return None
-        if not self._rate_ok():
-            self.last_error = "skipped: local rate limit (protects the free Groq quota)"
-            return None
-        t0 = time.perf_counter()
-        for model in [self.model] + ([self.fallback_model] if self.fallback_model and self.fallback_model != self.model else []):
+        t0, est, network_failed, any_tried = time.perf_counter(), self._estimate_tokens(transcript), False, False
+        for model in self.models:
+            if not self._reserve(model, est):
+                continue                                         # this model's minute budget is used up -> next one
+            any_tried = True
             try:
                 res = self._request(model, transcript)
-                self.last_latency_ms, self.last_error = round((time.perf_counter() - t0) * 1000), None
+                self._settle(model, est, self._last_usage_tokens or est)
+                self.last_latency_ms, self.last_error, self.last_status = round((time.perf_counter() - t0) * 1000), None, "ok"
                 if len(self._cache) > 500:
                     self._cache.clear()
                 self._cache[transcript] = res
                 return res
-            except Exception as e:                           # network, timeout, 429, bad JSON -> try fallback, then give up
+            except RateLimited as e:
+                self.last_error = str(e)
+            except (httpx.TransportError, httpx.TimeoutException) as e:   # no internet / timeout: stop trying for now
+                self.last_error, network_failed = f"{model}: {type(e).__name__}: {str(e)[:160]}", True
+                break
+            except Exception as e:                               # 5xx, bad JSON ... -> try the fallback model
                 self.last_error = f"{model}: {type(e).__name__}: {str(e)[:160]}"
                 if self.disabled_reason:
-                    break
-        self._backoff_until = time.time() + 30
+                    self.last_status = "disabled"
+                    return None
+        if network_failed:
+            self._backoff_until = time.time() + 30
+            self.last_status = "unavailable"
+        else:
+            self.last_status = "rate_limited"                    # every model is out of budget -> caller retries later
+            if not any_tried:
+                self.last_error = "skipped: per-minute token budget used up (protects the free Groq quota)"
         return None
 
     def check_call(self, cumulative_text):

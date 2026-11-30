@@ -24,8 +24,16 @@ A simple web app around the final model: speak (or type, or replay a real held-o
   - SUSPICIOUS or low-confidence SCAM → REVIEW.
   It understands situations the trained models never saw (self-declared fraud, fake police, "son had an accident").
   On only when `GROQ_API_KEY` is set (copy `.env.example` to `.env`); `DISABLE_LLM_JUDGE=1` turns it off.
-  Fail-safe: no key, no internet, a timeout or a rate limit just skips this layer (30 s pause after a failure);
-  at most 25 requests/min to stay inside the free Groq quota. Needs internet; free-tier call text goes to Groq.
+  All layers always run together; the judge is asked only when there is something complete to judge (a typed line,
+  a new caller turn, a finished sentence, or still-growing speech every 9 s of call time) and no longer once the call
+  is at ALERT. Free-quota safe: a per-model token budget (7,000 of Groq's 8,000 tokens/min; ~6 checks/min per model,
+  fallback model has its own quota), Groq's `retry-after` is honoured on HTTP 429, and a postponed typed line is
+  re-checked a few seconds later (`/api/sessions/{id}/recheck`, judge only - the chunk is not scored twice).
+  Fail-safe: no key, no internet or a timeout just skips this layer (30 s pause after a network failure).
+  Needs internet; free-tier call text goes to Groq.
+  (A "switch" that sends ICFD-like calls only to the trained models and other calls only to the LLM was tested and
+  rejected: novelty scores in two embedding spaces could not separate ICFD test calls from unusual calls -
+  see `outputs/experiments/README.md`.)
 
 ## Run
 
