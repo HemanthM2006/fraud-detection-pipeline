@@ -90,6 +90,8 @@ function setVerdict(st) {
     `<li><span class="tag ${h.level}">${h.rule.startsWith("J") ? "AI JUDGE" : h.rule.startsWith("T") ? "AI TURN MODEL" : h.rule.startsWith("I") ? "AI INTENT" : "RULE"} · ${h.level}</span>${escapeHtml(h.reason)} — “${escapeHtml(h.evidence)}”${h.score ? ` (${Math.round(100 * h.score)}%)` : ""}</li>`);
   if (st.model_level && st.model_level !== "NORMAL")
     reasons.unshift(`<li><span class="tag MODEL">AI MODEL · ${st.model_level}</span>The conversation pattern resembles scam calls it was trained on.</li>`);
+  if (st.judge_note)                                                                 // informational only: does not raise the level
+    reasons.push(`<li><span class="tag MODEL">AI JUDGE · NOTE</span>${escapeHtml(st.judge_note.reason)} — “${escapeHtml(st.judge_note.evidence)}”</li>`);
   $("reasons").innerHTML = reasons.join("");
   const pct = Math.min(100, 100 * st.risk_index);
   $("meterFill").style.width = `${pct}%`;
