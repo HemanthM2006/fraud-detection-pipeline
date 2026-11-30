@@ -4,7 +4,7 @@
 Calls: held-out NORMAL test calls (same partition as the notebooks), official TEST scam calls, and CROSS-DOMAIN
 (scam types never seen in training). The judge uses the real Groq API; when the free per-minute quota is busy the
 script waits (as a real call, which is much slower, would never hit it) so every judgement it would make is made.
-Usage: python scripts/evaluate_judge.py [n_normal n_scam n_cross]       (default 20 10 6; uses the GPU if available)
+Usage: python scripts/evaluate_judge.py [n_normal n_scam n_cross] [--resume]       (default 20 10 6; uses the GPU if available)
 """
 import json
 import sys
@@ -92,7 +92,7 @@ def replay(g, scores, policy, det, turn, judge):
 
 
 def main():
-    n_normal, n_scam, n_cross = (int(a) for a in (sys.argv[1:4] if len(sys.argv) >= 4 else (20, 10, 6)))
+    n_normal, n_scam, n_cross = (int(a) for a in ([a for a in sys.argv[1:] if a.isdigit()][:3] or (20, 10, 6)))
     t0 = time.time()
     dev = "cuda:0" if torch.cuda.is_available() else "cpu"
     det = FraudDetector(str(ENS_CFG), device=dev)
@@ -104,8 +104,15 @@ def main():
     policy = det.config["alert_policy_strict"]
     df = sample_calls(n_normal, n_scam, n_cross)
     print(df.drop_duplicates("conversation_uid").group.value_counts().to_dict(), "| chunks", len(df), "| device", dev, flush=True)
-    rows = []
+    rows, per_call = [], OUT / "judge_eval_per_call.csv"
+    if "--resume" in sys.argv and per_call.exists():        # same seed -> same calls: keep the ones already done
+        rows = pd.read_csv(per_call).to_dict("records")
+        rows = [r for r in rows if r["conversation_uid"] in set(df.conversation_uid)]
+        print(f"resuming: {len(rows)} calls already evaluated", flush=True)
+    done = {r["conversation_uid"] for r in rows}
     for k, (uid, g) in enumerate(df.groupby("conversation_uid", sort=False)):
+        if uid in done:
+            continue
         g = g.reset_index(drop=True)
         scores = det.score(g.cumulative_text.tolist(), g.cumulative_audio_analysis_json.tolist(), g.chunk_timestamp.astype(float).tolist())
         base = replay(g, scores, policy, det, turn, None)
