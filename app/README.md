@@ -14,6 +14,14 @@ A simple web app around the final model: speak (or type, or replay a real held-o
   postal "pin code", delivery-person OTPs and in-app login instructions are excluded.
   On 1,014 held-out *normal* calls the ALERT rules fire on 0.9 %.
 
+- **AI judge** (`src/llm_judge.py`, optional): an LLM on the Groq API (`openai/gpt-oss-120b`, fallback
+  `qwen/qwen3.8-27b`) reads the last ~14 lines of the call whenever the caller says something new and returns
+  SCAM / SUSPICIOUS / NORMAL with a one-line reason (shown as "AI JUDGE"; confident SCAM → ALERT, otherwise REVIEW).
+  It understands situations the trained models never saw (e.g. "I am a scam caller, I will take your money").
+  On only when `GROQ_API_KEY` is set (copy `.env.example` to `.env`); `DISABLE_LLM_JUDGE=1` turns it off.
+  Fail-safe: no key, no internet, a timeout or a rate limit just skips this layer (30 s pause after a failure);
+  at most 25 requests/min to stay inside the free Groq quota. Needs internet; free-tier call text goes to Groq.
+
 ## Run
 
 ```bash

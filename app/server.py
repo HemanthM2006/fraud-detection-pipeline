@@ -45,7 +45,9 @@ INTENTS_ON = os.environ.get("ENABLE_INTENT_CHECK") == "1"
 # Turn-level scam-request model (src/turn_model.py): used automatically when its files exist; DISABLE_TURN_MODEL=1 turns it off.
 TURN_CFG = ROOT / "outputs" / "models" / "turn_intent_model" / "turn_model_config.json"
 TURN_ON = os.environ.get("DISABLE_TURN_MODEL") != "1"
-STATE = {"detector": None, "intents": None, "error": None, "loaded_at": None, "load_seconds": None}
+# Optional LLM judge (src/llm_judge.py, Groq API): on when GROQ_API_KEY is set in the environment or in .env at the
+# repo root; DISABLE_LLM_JUDGE=1 turns it off. Any API problem only switches this layer off for that check.
+STATE = {"detector": None, "intents": None, "judge": None, "error": None, "loaded_at": None, "load_seconds": None}
 SESSIONS = {}
 LOCK = threading.Lock()   # one inference at a time (CPU)
 
@@ -53,7 +55,7 @@ LOCK = threading.Lock()   # one inference at a time (CPU)
 def load_detector():
     t0 = time.time()
     try:
-        STATE["detector"] = FraudDetector(str(CONFIG), device="cpu")
+        det = FraudDetector(str(CONFIG), device="cpu")     # published last (below): "ready" means every layer is loaded
         if TURN_ON and TURN_CFG.exists() and (TURN_CFG.parent / "weights" / "model.safetensors").exists():
             from turn_model import TurnIntentModel
             STATE["intents"] = TurnIntentModel(str(TURN_CFG), device="cpu")
@@ -62,8 +64,14 @@ def load_detector():
             from intent_checker import IntentChecker
             STATE["intents"] = IntentChecker(str(INTENTS_CAL), device="cpu")
             STATE["intent_kind"] = "intent check (experimental)"
+        try:
+            from llm_judge import GroqJudge
+            STATE["judge"] = GroqJudge.from_env(ROOT)
+        except Exception as e:                                     # the judge is optional: never block the app
+            STATE["judge"], STATE["judge_error"] = None, f"{type(e).__name__}: {e}"
         STATE["load_seconds"] = round(time.time() - t0, 1)
         STATE["loaded_at"] = time.strftime("%H:%M:%S")
+        STATE["detector"] = det
     except Exception as e:  # surfaced through /api/health
         STATE["error"] = f"{type(e).__name__}: {e}"
 
@@ -106,14 +114,22 @@ def health():
     d = STATE["detector"]
     return {"ready": d is not None, "error": STATE["error"], "device": getattr(d, "device", None),
             "members": [m["seed"] for m in d.config["members"]] if d else None, "intent_checker": STATE.get("intent_kind"),
-            "load_seconds": STATE["load_seconds"], "samples_available": DATA.exists()}
+            "load_seconds": STATE["load_seconds"], "samples_available": DATA.exists(), "judge": _judge_status()}
+
+
+def _judge_status():
+    j = STATE.get("judge")
+    if j is None:
+        return None
+    return {"model": j.model, "active": j.disabled_reason is None, "problem": j.disabled_reason or j.last_error,
+            "last_latency_ms": j.last_latency_ms}
 
 
 @app.post("/api/sessions")
 def new_session(req: NewSession):
     pol = policy_for(req.policy)
     sid = uuid.uuid4().hex[:12]
-    SESSIONS[sid] = {"session": CallSession(detector(), policy=pol, intent_checker=STATE["intents"]), "policy": pol}
+    SESSIONS[sid] = {"session": CallSession(detector(), policy=pol, intent_checker=STATE["intents"], judge=STATE["judge"]), "policy": pol}
     if len(SESSIONS) > 50:                      # keep memory bounded
         SESSIONS.pop(next(iter(SESSIONS)))
     return {"session_id": sid, "policy": req.policy, "tau_alert": pol["tau_alert"], "tau_review": pol["tau_review"]}

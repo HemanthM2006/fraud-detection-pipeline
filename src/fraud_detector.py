@@ -146,7 +146,7 @@ class CallSession:
     # use_rules=True adds the transparent IF-THEN safety rules (src/scam_rules.py): a caller asking for an
     # OTP / PIN / CVV / password, a remote-access app or gift cards raises ALERT at once; detail requests,
     # payment demands and threats raise REVIEW. Rules can only raise the level, never lower the model's.
-    def __init__(self, detector, policy=None, use_rules=True, intent_checker=None):
+    def __init__(self, detector, policy=None, use_rules=True, intent_checker=None, judge=None):
         p = dict(policy or detector.config["alert_policy"])
         self.detector = detector
         self.rules = None
@@ -159,6 +159,8 @@ class CallSession:
         # Optional zero-shot intent checker (src/intent_checker.py): checks each NEW caller turn for
         # credential / remote-access / money / threat requests, whatever the wording.
         self.intents = intent_checker if self.rules is not None else None
+        # Optional LLM judge (src/llm_judge.py): reads the call so far whenever the caller says something new.
+        self.judge = judge if self.rules is not None else None
         self.alpha, self.k = float(p["alpha"]), int(p["k"])
         self.tau_alert, self.tau_review = float(p["tau_alert"]), float(p["tau_review"])
         self.reset()
@@ -189,12 +191,17 @@ class CallSession:
     def apply_rules(self, state, cumulative_text):
         state["model_level"] = state["level"]            # what the ML model alone says
         hits = self.rules.evaluate(cumulative_text)
-        if self.intents is not None:
+        if self.intents is not None or self.judge is not None:
             turns = self.rules.caller_lines(cumulative_text)
             new = [t for k, t in enumerate(turns) if self._seen_turns.get(k) != t]
             self._seen_turns.update(dict(enumerate(turns)))
-            if new:
+            if new and self.intents is not None:
                 hits = hits + self.intents.check(new)
+            if new and self.judge is not None:
+                try:
+                    hits = hits + self.judge.check_call(cumulative_text)
+                except Exception:                        # the judge is optional: never break the call on its errors
+                    pass
         for h in hits:                                   # remember every rule that ever fired in this call
             prev = next((i for i, r in enumerate(self.rule_hits) if r["rule"] == h["rule"]), None)
             if prev is None:
@@ -205,7 +212,7 @@ class CallSession:
         if rule_level == "ALERT" and not self.alerted:
             first = next(h for h in self.rule_hits if h["level"] == "ALERT")
             self.alerted, self.first_alert_ts = True, state["timestamp"]
-            self.alert_source = {"I": "intent", "T": "turn_model"}.get(first["rule"][0], "rules")
+            self.alert_source = {"I": "intent", "T": "turn_model", "J": "judge"}.get(first["rule"][0], "rules")
         if self.alerted:
             state["level"] = "ALERT"
         elif rule_level == "REVIEW" and state["level"] == "NORMAL":
