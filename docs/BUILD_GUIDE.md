@@ -409,7 +409,7 @@ For each call record: engine used, first REVIEW and ALERT time, correct or not, 
 
 **Safety and edge cases (all must pass)**
 
-- [ ] Call to and from 112 works normally; the app does not capture or change anything.
+- [ ] Emergency numbers are never protected or changed: checked by unit test and an emulator call (`adb emu gsm call 112`). Never place a real call to an emergency number to test the app.
 - [ ] A saved contact's call is never captured (check the debug log).
 - [ ] Force-crash our call UI during a call: Android falls back to the built-in phone app and the call continues.
 - [ ] Second incoming call during a protected call: hold, swap and end work.
