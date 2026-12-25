@@ -19,7 +19,7 @@ Use exactly one USB phone showing device. An unauthorized device needs approval 
 
 ## Open every screen
 
-Tap **Demo** in the top bar. Enter the two-digit ID in the search box, then tap the matching row. The picker can jump straight to any screen. With search empty, choose System, Light or Dark and scroll the state chips horizontally for Default, Loading, Empty, Error, Permission denied and Success. The theme icon also switches between light and dark on compact text layouts.
+Tap **Demo** in the top bar. Enter the two-digit ID in the search box, then tap the matching row. The picker can jump straight to any screen. With search empty, choose System, Light or Dark and scroll the state chips horizontally for Default, Loading, Empty, Error, Permission denied and Success. The four main tabs also have a theme icon at standard font sizes.
 
 | ID | Screen | What to try |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Tap **Demo** in the top bar. Enter the two-digit ID in the search box, then tap 
 | 06 | Clean capture pairing | Try a wrong code, then 123456. Never use a real pairing code. |
 | 07 | Family contact | Choose a person in 30. Save or skip to open Recents. |
 | 08 | Keypad | Enter a demo number, select SIM 1 or 2 and tap Call. Emergency examples are excluded. |
-| 09 | Recents | Try filters and loading, tap a row or Simulate call. |
+| 09 | Recents | Try All, Missed and Flagged. Tap a row or Simulate call. Loading and Empty are in Demo. |
 | 10 | Contacts | Search by name or digits. Tap a row to see a saved, excluded caller. |
 | 11 | Call summary | Inspect reasons, call back, mark scam or mark safe. Safe adds an example to trusted numbers. |
 | 12 | Incoming | Switch Unsaved, Hidden, Saved and Emergency, then answer or decline an eligible preview. |
@@ -52,7 +52,7 @@ Tap **Demo** in the top bar. Enter the two-digit ID in the search box, then tap 
 | 26 | Family and payment apps | Pick a contact, toggle SMS, change apps or preview a warning. |
 | 27 | Privacy and data | Change retention and inspect the delete confirmation. Only demo data is affected. |
 | 28 | About | Review the research notice and revisit consent. |
-| 29 | Debug | Toggle the example WAV setting, open evaluation or status previews. |
+| 29 | Debug | Toggle the example WAV setting, tap the evaluation row or open status previews. |
 | 30 | Contact picker | Select a family member or open from 21 to add a trusted entry. |
 | 31 | Evaluation | Change ground truth, edit a note and export a demo CSV. |
 
@@ -61,3 +61,27 @@ For the typical warning path, start from a fresh demo with listening enabled. Us
 ## Accessibility and layouts
 
 Change Android display settings to try larger font sizes or landscape. Expanded layouts use a side rail and a bounded reading column. In Android accessibility settings enable Remove animations to check immediate transitions. System navigation and file pickers follow Android settings. No real phone feature has been verified by these previews.
+
+## Phase 2 visual review
+
+The Demo picker is compiled only from app/src/debug. VisualReviewTest opens every entry using the picker, including the two added screens, and exercises Review from the active call. By default it walks the system theme. To capture both themes with an Android emulator running, use PowerShell below. The screenshots show fabricated examples only.
+
+~~~powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+& $adb -e install -r .\app\build\outputs\apk\debug\app-debug.apk
+& $adb -e install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+& $adb -e shell am instrument -w -e screenshots true -e class demo.VisualReviewTest com.scamcallguard.demo.test/androidx.test.runner.AndroidJUnitRunner
+& $adb -e pull /sdcard/Android/data/com.scamcallguard.demo/files/review .\build\review
+~~~
+
+| Screen IDs | Issue and change |
+| --- | --- |
+| 00–07 | The splash waveform sat outside the shield, permission actions used unexplained plus signs and pairing controls floated above empty space. Restored the concentric shield treatment, named actions, clearer step headings and bottom-aligned actions. |
+| 08–10, 30 | Loading and Empty competed with real filters, SIM metadata wrapped awkwardly and contact actions lacked contrast. Moved preview states to Demo, centred SIM choice, grouped SIM labels and added a clear search bar and call affordances. |
+| 11 | The summary separated the number from the verdict and pushed the decision below the fold. Grouped the alert, number and caution, aligned timestamps and paired the actions. Warning summaries omit the call-back shortcut. |
+| 12–17 | The incoming state wrapped and the next simulated risk looked current. Used a compact badge, a green Answer action in both themes, an inline timer, amber Review with a reason and neutral simulation controls. The Alert retains a pinned End call button. |
+| 18–19 | The active number could break across lines. Split its label and number, and differentiated warning and family-message previews. |
+| 20–28 | Duplicated theme controls displaced settings. Prioritized protection mode and core links, aligned selection indicators on the right and simplified technical copy. Method and speech defaults remain unselected. |
+| 29, 31 | The debug panel lacked a clear example evaluation entry. Added a timestamped row that opens the editable example. No model scores are fabricated. |
+
+On a real phone check animation pacing, legibility in daylight, reachability at enlarged text size and recognition of each risk state without relying on colour. No phone roles or live call features are part of this review.

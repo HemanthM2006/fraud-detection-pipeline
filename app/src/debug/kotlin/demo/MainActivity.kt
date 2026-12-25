@@ -138,16 +138,19 @@ class MainActivity : ComponentActivity() {
         } else if (page == Page.Welcome) IconMark("shield")
         Column(Modifier.weight(1f)) {
             when {
-                alert -> Label("ALERT · 01:38", 16, fg, true)
+                alert -> Split { IconMark("gpp_bad", fg, 20); Label("ALERT · 01:38", 16, fg, true) }
                 onboard -> {
                     if (page == Page.Welcome && !large.current) Label("Scam Call Guard", 16, bold = true)
-                    Label("Step ${page.ordinal} of 7", 14, sub, true)
+                    Label("Step ${page.ordinal} of 7" + if (page.ordinal >= 6) " · Optional" else "", 14, sub, true)
                 }
-                showTitle -> Label(page.title, if (page in tabs) 24 else 19, bold = true)
+                showTitle -> Label(page.title, if (page in tabs) 24 else 18, bold = true)
                 page == Page.Live || page == Page.Outgoing -> Label("SIM $sim · ${if (sim == 1) "Jio 5G" else "Airtel"}", 14)
             }
         }
-        if (!alert && !large.current) RoundIcon(if (dark.current) "light_mode" else "dark_mode",
+        if (page == Page.Live && !large.current)
+            Label(if (hold) "On hold" else "%02d:%02d".format(elapsed / 60, elapsed % 60),
+                16, sub, true, Modifier.padding(end = 6.dp), numeric = !hold)
+        if (!alert && !large.current && page in tabs) RoundIcon(if (dark.current) "light_mode" else "dark_mode",
             "Switch theme", Color.Transparent) { theme.value = if (night) "Light" else "Dark" }
         Pill("Demo", icon = "grid_view", bg = bg, fg = fg, size = 14) { dialog = "Demo" }
     }
@@ -260,13 +263,15 @@ class MainActivity : ComponentActivity() {
     val pages = Page.entries.filter { it.title.contains(search, true) || it.ordinal.toString().padStart(2,'0') == search }
     LazyColumn(Modifier.testTag("gallery")) {
         if (search.isBlank()) item {
-            Label("All actions are simulated. Alerts vibrate once. No calls, messages or uploads.", 14, sub)
-            Label("Theme", bold = true)
-            Choices(listOf("System", "Light", "Dark"), theme.collectAsState().value) { theme.value = it }
-            Label("Preview state", bold = true)
-            Choices(ViewState.entries.map { it.label }, state.label) { value ->
-                state = ViewState.entries.first { it.label == value }
-                dialog = ""
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Label("All actions are simulated. Alerts vibrate once. No calls, messages or uploads.", 14, sub)
+                Label("Theme", bold = true)
+                Choices(listOf("System", "Light", "Dark"), theme.collectAsState().value) { theme.value = it }
+                Label("Preview state", bold = true)
+                Choices(ViewState.entries.map { it.label }, state.label) { value ->
+                    state = ViewState.entries.first { it.label == value }
+                    dialog = ""
+                }
             }
         }
         if (pages.isEmpty()) item { Label("No matching screens") }

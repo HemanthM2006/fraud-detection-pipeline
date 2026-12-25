@@ -28,6 +28,8 @@ import android.os.Vibrator
 
 @Composable fun Demo.CallPage(dest: Page) {
     val (red, onRed) = endColors()
+    val green = if (dark.current) Color(0xff6dd58c) else Color(0xff146c2e)
+    val onGreen = if (dark.current) Color(0xff003915) else Color.White
     PageBody {
         when (dest) {
             Page.Incoming -> {
@@ -36,24 +38,24 @@ import android.os.Vibrator
                 Choices(variants.keys.toList(), variants.entries.firstOrNull { it.value == number }?.key ?: "Unsaved") {
                     begin(variants.getValue(it))
                 }
-                Label("Incoming call · SIM $sim", color = sub)
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(.6f))
+                Label("Incoming call · SIM $sim · ${if (sim == 1) "Jio 5G" else "Airtel"}", color = sub)
                 Ring(if (display(number) == number) "person_off" else "person", Color(0xff1e2a5e), Color(0xffdde1ff), false)
                 Caller()
                 if (isEmergency(number)) {
                     Label("Handled by the system dialer. Protection is excluded.", center = true)
                     Action("Leave preview") { go(Page.Recents, true) }
                 } else {
-                    Banner(if (eligible) Risk.Protected else Risk.Paused, when {
+                    Badge(when {
                         !eligible -> "Not analysed"
                         lite -> "Lite · Tap for speaker protection after answering"
                         else -> "Will be protected when answered"
-                    }, "")
+                    }, if (eligible) Risk.Protected else Risk.Paused)
                     Spacer(Modifier.weight(1f))
                     Split {
                         Pill("Decline", Modifier.weight(1f).heightIn(min = 64.dp), "call_end", red, onRed) { finish(true) }
                         Pill("Answer", Modifier.weight(1f).heightIn(min = 64.dp), "call",
-                            Color(0xff6dd58c), Color(0xff003915)) {
+                            green, onGreen) {
                             elapsed = 0
                             if (lite && eligible) risk = Risk.Paused
                             go(Page.Live, true)
@@ -66,19 +68,21 @@ import android.os.Vibrator
                 LaunchedEffect(live, hold) {
                     if (live && !hold) while (true) { delay(1000); elapsed++ }
                 }
-                Label(if (!live) "Ringing…" else if (hold) "On hold" else
+                if (live && large.current) Label(if (hold) "On hold" else
                     "%02d:%02d".format(elapsed / 60, elapsed % 60), 18, sub, numeric = live)
                 Spacer(Modifier.weight(1f))
                 val visibleRisk = if (eligible) risk else Risk.Paused
                 val (bg, fg) = visibleRisk.colors()
                 val ring by animateColorAsState(bg, tween(STATE))
-                Ring(if (live) visibleRisk.icon else "call_made", ring, fg, live && eligible && !hold && risk != Risk.Paused)
-                Caller()
+                if (live) Ring(visibleRisk.icon, ring, fg, eligible && !hold && risk != Risk.Paused)
+                else Ring("call_made", Color(0xff1e2a5e), Color(0xffdde1ff), false)
+                Caller(if (!live) "Ringing…" else if (eligible && risk == Risk.Protected) "Unsaved number · Listening on-device" else "")
                 if (!eligible) Label("Not analysed · Protection excluded", color = sub)
-                else if (!live) Label("Demo · Waiting for answer", color = primary)
+                else if (!live) Badge("Protection ready · Demo", Risk.Protected)
                 else {
-                    Banner(risk, if (risk == Risk.Protected) "Protected · Demo" else risk.title,
-                        if (risk == Risk.Protected) "Listening on-device · Simulated" else risk.detail) { go(Page.Status) }
+                    if (risk == Risk.Protected) Badge("Protected · Demo", risk) { go(Page.Status) }
+                    else Banner(risk, if (risk == Risk.Review) "Review · Account block threat" else risk.title,
+                        risk.detail) { go(Page.Status) }
                     if (risk != Risk.Alert) {
                         Split {
                             val paused = risk == Risk.Paused
@@ -107,8 +111,7 @@ import android.os.Vibrator
                     Split {
                         if (eligible && risk != Risk.Alert && risk != Risk.Paused) {
                             val next = if (risk == Risk.Review) Risk.Alert else Risk.Review
-                            val (color, text) = next.colors()
-                            Pill("Next · ${next.title}", Modifier.weight(1f), next.icon, color, text, 14) {
+                            Pill("Next · ${next.title}", Modifier.weight(1f), bg = high, fg = ink, size = 14) {
                                 risk = next
                                 if (next == Risk.Alert) go(Page.Alert, true)
                             }
@@ -125,13 +128,13 @@ import android.os.Vibrator
             Page.Second -> {
                 Panel { Line(display(number), "Active · SIM $sim", "call") }
                 Spacer(Modifier.weight(1f))
-                Label("Second incoming call · SIM ${3-sim}", color = sub)
+                Badge("Second incoming call · SIM ${3-sim}")
                 val other = if (number == contacts.last().number) contacts.first() else contacts.last()
                 Ring("person", secondary, ink, false)
                 Label(other.name, 24, bold = true, center = true)
                 Label("${other.number} · Saved contact", 14, sub)
                 Spacer(Modifier.weight(1f))
-                Action("Answer and hold current call", icon = "phone_paused") {
+                Pill("Answer and hold current call", Modifier.fillMaxWidth(), "phone_paused", green, onGreen) {
                     waiting = number
                     number = other.number
                     sim = 3 - sim
@@ -179,14 +182,14 @@ import android.os.Vibrator
             }
             Page.Payment -> {
                 Spacer(Modifier.weight(1f))
-                Label("${payments.firstOrNull() ?: "Payment app"} opened during call", 14, sub)
-                Panel(high, 20) {
+                Badge("${payments.firstOrNull() ?: "Payment app"} opened during call", symbol = "account_balance_wallet")
+                Panel(if (dark.current) high else Color.White, 20) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Ring("warning", Risk.Review.colors().first, Risk.Review.colors().second, false)
                         Label("Hang up first?", 24, bold = true)
                     }
                     Label("You are on a call with an unknown number. Scammers ask you to pay or share OTPs. Hang up first?", center = true)
-                    Panel(low, 16) { Label("Active call · $number", numeric = true) }
+                    Panel(low, 12) { Label("Active call", 14, sub); PhoneLabel(number) }
                     Pill("Hang up", Modifier.fillMaxWidth(), "call_end", red, onRed) { finish() }
                     Action("Continue", true) { go(Page.Live, true) }
                 }
@@ -199,30 +202,31 @@ import android.os.Vibrator
                     Label("$unknown · Unsaved number")
                     Split {
                         Pill("Decline", Modifier.weight(1f), bg = red, fg = onRed) { finish(true) }
-                        Pill("Answer", Modifier.weight(1f)) { go(Page.Live, true) }
+                        Pill("Answer", Modifier.weight(1f), bg = green, fg = onGreen) { go(Page.Live, true) }
                     }
                 }
-                Panel { Line("Tap for speaker protection", "Clean capture is unavailable.", "volume_up") {
+                Banner(Risk.Review, "Tap for speaker protection", "Clean capture is unavailable. Use speakerphone to hear both voices.") {
                     if (eligible) { speaker = true; risk = Risk.Switched; go(Page.Live) }
                     else notify("This caller is excluded")
-                } }
+                }
                 Panel { Line("Enter pairing code", "Open the demo code entry screen", "developer_mode", "chevron_right") { go(Page.Pair) } }
-                Panel { Line("Family SMS preview", "Scam Call Guard: Asha Sharma may be on a scam call now", "sms", "edit") { go(Page.Apps) } }
+                Banner(Risk.Alert, "Family SMS preview", "Scam Call Guard: Asha Sharma may be on a scam call now") { go(Page.Apps) }
             }
             else -> Unit
         }
     }
 }
 
-@Composable fun Demo.Caller() {
+@Composable fun Demo.Caller(caption: String = "") {
     Label(display(number), 28, bold = true, center = true, numeric = number == display(number) && number.startsWith("+"))
     Label(when {
         isEmergency(number) -> "Emergency · Preview only"
         number == hidden -> "Hidden number"
         display(number) != number -> "$number · Saved contact"
         trusted.any { digits(it) == digits(number) } -> "Trusted number"
-        else -> "Unsaved number · New Delhi"
-    }, 14, sub, center = true)
+        caption.isNotBlank() -> caption
+        else -> "Unsaved number"
+    }, 16, sub, center = true)
 }
 
 @Composable fun Demo.Controls(live: Boolean) {

@@ -25,8 +25,7 @@ import com.scamcallguard.R
         when (dest) {
             Page.Splash -> {
                 Spacer(Modifier.weight(1f))
-                Ring("shield", Color(0xff1e2a5e), Color(0xffb9c3ff))
-                IconMark("graphic_eq", size = 36)
+                Ring("brand", Color(0xff1e2a5e), Color(0xffb9c3ff))
                 Label("Scam Call Guard", 32, bold = true, center = true)
                 Label("Calm, on-device protection for calls from unsaved numbers.", color = sub, center = true)
                 Spacer(Modifier.weight(1f))
@@ -55,7 +54,7 @@ import com.scamcallguard.R
                 Action("Not now", true) { dialog = "Continue without listening?" }
             }
             Page.Role -> {
-                IconMark("call", size = 48)
+                Box(Modifier.fillMaxWidth()) { Box(Modifier.size(56.dp).background(Color(0xff1e2a5e), CircleShape), contentAlignment = Alignment.Center) { IconMark("call", Color(0xffdde1ff), 28) } }
                 Heading("Set as your default phone app", "See incoming calls, live warnings and payment app alerts. This demo never changes your dialer.")
                 Panel(pad = 16) {
                     Label("Full protection", 20, bold = true)
@@ -63,7 +62,10 @@ import com.scamcallguard.R
                         Split { IconMark("check_circle"); Label(it, 15) }
                     }
                 }
-                Heading("Prefer your current dialer?", "Choose Lite mode for incoming number screening and optional speaker protection.")
+                Panel(pad = 16) {
+                    Label("Prefer your current dialer?", 18, bold = true)
+                    Label("Lite mode checks incoming numbers. You choose when to use speaker protection.", 14, sub)
+                }
                 Spacer(Modifier.weight(1f))
                 Action("Set as default phone app") { lite = false; go(Page.Permissions) }
                 Action("Use Lite mode instead", true) { lite = true; go(Page.Permissions) }
@@ -86,10 +88,22 @@ import com.scamcallguard.R
                 Panel {
                     permissions.forEachIndexed { index, permission ->
                         val granted = permission in grants
-                        Line(permission, descriptions[index] + if (granted) " · Granted" else " · Allow",
-                            symbols[index], if (granted) "check_circle" else "add") {
+                        if (index > 0) HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().tap {
                             grants = if (granted) grants - permission else grants + permission
                             if (permission == "Microphone") denied = granted
+                        }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconMark(symbols[index])
+                            Column(Modifier.weight(1f)) {
+                                Label(permission, 16, bold = true)
+                                Label(descriptions[index], 14, sub)
+                            }
+                            when {
+                                granted -> IconMark("check_circle", if (dark.current) Color(0xff6dd58c) else Color(0xff146c2e))
+                                denied && index == 4 -> Label("Denied", 14, MaterialTheme.colorScheme.error, true)
+                                else -> Label("Allow", 14, primary, true, Modifier.background(secondary, CircleShape).padding(10.dp))
+                            }
                         }
                     }
                 }
@@ -108,15 +122,15 @@ import com.scamcallguard.R
                     "Oppo" to "Settings → Apps → App management → Scam Call Guard → Battery usage. Allow background activity and auto-launch.",
                     "Realme" to "App info → Battery usage. Enable foreground activity, background activity and auto launch."
                 )
-                Label("Autostart guide by phone brand", 18, bold = true)
+                SectionTitle("Autostart guide by phone brand")
                 Choices(instructions.keys.toList(), brand) { brand = it }
                 Panel(pad = 16) { Label(instructions.getValue(brand)) }
                 Spacer(Modifier.weight(1f))
                 Action("Continue to voice test") { go(Page.Voice) }
             }
             Page.Voice -> {
-                Heading("Voice self-test", "Preview the three audio methods. No microphone is used. Engine defaults await real phone tests.")
-                IconMark("graphic_eq", size = 64)
+                Heading("Voice self-test", "Preview the three audio methods. No microphone is used. Your audio method is still undecided.")
+                Panel { Line("Simulated test call", "Preview a result, then run the test.", "graphic_eq") }
                 ProgressDemo("Run voice test", "Demo · Voice test completed", "Silent audio · No usable speech", { tested = it })
                 Panel {
                     methods.forEachIndexed { i, title ->
@@ -128,6 +142,7 @@ import com.scamcallguard.R
                         Line(title, result, listOf("verified_user","mic","volume_up")[i])
                     }
                 }
+                Spacer(Modifier.weight(1f))
                 Action("Set up Clean capture") { go(Page.Pair) }
                 Action("Skip for now", true) { go(Page.Family) }
             }
@@ -140,6 +155,7 @@ import com.scamcallguard.R
                     Line("3   Enter demo code 123456", "Never enter a real pairing code here.")
                 }
                 Field(code, "6-digit demo code", true) { code = it.filter(Char::isDigit).take(6) }
+                Spacer(Modifier.weight(1f))
                 ProgressDemo("Pair", "Demo · Paired", "Wrong pairing code. Try 123456.", { paired = it },
                     valid = code == "123456", chooseResult = false)
                 if (paired) Action("Continue") { go(Page.Family) }
@@ -166,7 +182,7 @@ import com.scamcallguard.R
 
 @Composable fun Demo.FamilyCard() {
     Panel {
-        Line(family?.name ?: "Choose a contact", family?.number ?: "No family contact selected", "contacts", "edit") {
+        Line(family?.name ?: "Choose a contact", family?.number ?: "Tap to open the contact list", "contacts", "edit") {
             pickerForTrust = false
             go(Page.Picker)
         }

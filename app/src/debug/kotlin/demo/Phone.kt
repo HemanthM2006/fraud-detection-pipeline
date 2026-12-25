@@ -38,26 +38,21 @@ import com.scamcallguard.R
             val active = consent && (unsaved || protectHidden)
             Banner(if (active) Risk.Protected else Risk.Paused,
                 if (!active) "Not protected" else if (lite) "Lite mode" else "Protected · Demo",
-                if (active) "Preview only · Audio and speech defaults undecided" else "Listening is off. Tap to review settings.") {
+                if (active) "Shows how warnings look for unknown callers. No live listening." else "Listening is off. Tap to review settings.") {
                 go(Page.Settings, true)
             }
         }
-        Choices(listOf("All", "Missed", "Flagged", "Empty", "Loading"), filter) {
+        Choices(listOf("All", "Missed", "Flagged"), filter) {
             filter = it
         }
         val visible = entries.filter {
             when (filter) {
                 "Missed" -> it.verdict == "Missed"
                 "Flagged" -> it.verdict in listOf("Review", "Alert", "Scam")
-                "Empty", "Loading" -> false
                 else -> true
             }
         }
         when {
-            filter == "Loading" -> {
-                CircularProgressIndicator()
-                Label("Loading recent calls…")
-            }
             visible.isEmpty() -> {
                 IconMark("history", size = 48)
                 Label("No recent calls yet", 20, bold = true)
@@ -95,7 +90,7 @@ import com.scamcallguard.R
             if (missed || risk == Risk.Alert) MaterialTheme.colorScheme.error else primary, 20)
         Column(Modifier.weight(1f)) {
             Label(name, 17, bold = true, numeric = name.startsWith("+"))
-            Label(entry.info.replace("SIM ", "SIM\u00a0"), 14, sub, numeric = true)
+            Label(entry.info.replace(" · ", "  ·\u00a0").replace("SIM ", "SIM\u00a0"), 14, sub)
             if (large.current) Row(Modifier.background(bg, CircleShape).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconMark(risk.icon, fg, 16)
                 Label(" ${entry.verdict}", 14, fg, true)
@@ -112,7 +107,11 @@ import com.scamcallguard.R
 @Composable fun Demo.People(picker: Boolean) {
     var query by remember { mutableStateOf("") }
     PageBody {
-        Field(query, "Search name or number") { query = it }
+        TextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+            placeholder = { Label("Search name or number", 15, sub) },
+            leadingIcon = { IconMark("search", sub) }, colors = TextFieldDefaults.colors(
+                focusedContainerColor = high, unfocusedContainerColor = high,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
         if (picker) Label(if (pickerForTrust) "Choose a trusted number" else "Choose a family contact", color = sub)
         else Split { IconMark("shield"); Label("Saved contacts, trusted numbers and emergency calls are never analysed.", 14, sub) }
         val matches = contacts.filter { it.name.contains(query, true) ||
@@ -142,7 +141,8 @@ import com.scamcallguard.R
                         Label(person.name, 17, bold = true)
                         Label(person.number, 14, sub, numeric = true)
                     }
-                    IconMark(if (picker) "chevron_right" else "call")
+                    Box(Modifier.size(44.dp).background(if (picker) Color.Transparent else secondary, CircleShape),
+                        contentAlignment = Alignment.Center) { IconMark(if (picker) "chevron_right" else "call", ink, 20) }
                 }
             }
         }
@@ -161,19 +161,21 @@ import com.scamcallguard.R
             else -> "Not analysed"
         }, 14, sub)
         val sims = listOf("SIM 1 · Jio 5G", "SIM 2 · Airtel")
-        Choices(sims, sims[sim - 1]) { sim = sims.indexOf(it) + 1 }
+        Choices(sims, sims[sim - 1], center = true) { sim = sims.indexOf(it) + 1 }
         NumberGrid { if (dial.length < 30) dial += it else notify("Number is full") }
         Split {
             RoundIcon("add", "International prefix", Color.Transparent) {
                 dial = if (dial.startsWith("+")) dial.drop(1) else "+$dial"
             }
-            Pill("Call", Modifier.weight(1f).heightIn(min = 56.dp), "call") {
+            Spacer(Modifier.weight(1f))
+            Pill("Call", Modifier.widthIn(min = 136.dp).heightIn(min = 56.dp), "call") {
                 when {
                     digits(dial).isEmpty() -> notify("Enter a phone number")
                     isEmergency(dial) -> notify("Emergency calls are excluded")
                     else -> { begin(dial, sim); go(Page.Outgoing) }
                 }
             }
+            Spacer(Modifier.weight(1f))
             RoundIcon("backspace", "Backspace", Color.Transparent) {
                 if (dial.isEmpty()) notify("Number is empty") else dial = dial.dropLast(1)
             }
@@ -205,40 +207,69 @@ import com.scamcallguard.R
     val review = entry.verdict == "Review"
     val r = if (alert) Risk.Alert else if (review) Risk.Review else if (entry.verdict in listOf("Safe", "Protected")) Risk.Protected else Risk.Paused
     PageBody {
-        Banner(r, if (alert) "Alert · Possible scam" else entry.verdict, entry.info)
-        Label(display(entry.number), 24, bold = true, center = true)
-        if (alert || review) {
-            Label("A warning is not proof of fraud. Never share OTP, PIN, CVV or passwords.", color = sub)
-            Label("Timestamped reasons", 18, bold = true, mod = Modifier.fillMaxWidth())
-            Panel {
-                Line("Review · Bank KYC urgency", "00:41", "warning")
-                if (alert) Line("Alert · Asked for OTP", "01:35", "gpp_bad")
+        val (bg, fg) = r.colors()
+        Panel(bg, 16) {
+            Split {
+                IconMark(r.icon, fg, 22)
+                Label(if (alert) "Alert · Possible scam" else entry.verdict, 18, fg, true)
             }
-            Label("Short transcript excerpts", 18, bold = true, mod = Modifier.fillMaxWidth())
+            Label(display(entry.number), 23, fg, true, numeric = entry.number.startsWith("+"))
+            Label(entry.info, 14, fg)
+            if (alert || review) Label("A warning is not proof of fraud. Never share OTP, PIN, CVV or passwords.", 15, fg)
+        }
+        if (alert || review) {
+            SectionTitle("Timestamped reasons")
+            Panel(pad = 16) {
+                Reason(Risk.Review, "Account block threat", "00:41")
+                if (alert) Reason(Risk.Alert, "Asked for your OTP", "01:35")
+            }
+            SectionTitle("Short transcript excerpts")
             Panel(pad = 16) {
                 Label("Caller · 00:41", 14, primary, true)
-                Label("Aapka SBI account aaj block ho jayega, abhi KYC update karna hai.")
+                Label("Aapka SBI account aaj block ho jayega, abhi KYC update karna hai.", 15)
                 if (alert) {
                     Label("Caller · 01:35", 14, primary, true)
-                    Label("Phone par ek 6-digit OTP aaya hoga, jaldi bataiye verify karne ke liye.")
+                    Label("Phone par ek 6-digit OTP aaya hoga, jaldi bataiye verify karne ke liye.", 15)
                 }
             }
         } else Label("No warning excerpts for this call.", color = sub)
-        if (entry.number != hidden) {
-            Action("Call back", true, "call") { begin(entry.number, entry.sim); go(Page.Outgoing) }
-            if (display(entry.number) == entry.number) {
-                listOf("Scam", "Safe").forEach { result ->
-                    Action("Mark as ${result.lowercase()}", result == "Safe", if (result == "Safe") "check_circle" else "gpp_bad") {
-                        if (result == "Safe") trust(entry.number)
+        if (entry.number != hidden && display(entry.number) == entry.number) {
+            Panel(pad = 14) {
+                Label("Confirm what happened", 17, bold = true)
+                @Composable fun Verdict(safe: Boolean, modifier: Modifier) {
+                    val result = if (safe) "Safe" else "Scam"
+                    Pill(if (safe) "Mark as safe" else "Mark as scam", modifier,
+                        if (safe) "check_circle" else "gpp_bad",
+                        if (safe) Color(0xff146c2e) else Color(0xffb3261e), Color.White, 14) {
+                        if (safe) trust(entry.number)
                         val updated = entry.copy(verdict = result)
                         entries = if (entry in entries) entries.map { if (it == entry) updated else it }
                             else listOf(updated) + entries
                         go(Page.Recents, true)
-                        notify("Demo · Marked as ${result.lowercase()}")
+                        notify(if (safe) "Demo · Added to trusted numbers" else "Demo · Marked as scam")
                     }
+                }
+                if (large.current) {
+                    Verdict(false, Modifier.fillMaxWidth())
+                    Verdict(true, Modifier.fillMaxWidth())
+                } else Split {
+                    Verdict(false, Modifier.weight(1f))
+                    Verdict(true, Modifier.weight(1f))
                 }
             }
         }
+        if (entry.number != hidden && !alert && !review)
+            Action("Call back", true, "call") { begin(entry.number, entry.sim); go(Page.Outgoing) }
         Action("Back to Recents", true) { go(Page.Recents, true) }
+    }
+}
+
+@Composable private fun Reason(risk: Risk, label: String, time: String) {
+    val color = if (risk == Risk.Alert) MaterialTheme.colorScheme.error
+        else if (dark.current) Color(0xffffb951) else Color(0xff905300)
+    Split {
+        IconMark(risk.icon, color, 20)
+        Label("${risk.title} · $label", 14, mod = Modifier.weight(1f))
+        Label(time, 14, sub, numeric = true)
     }
 }

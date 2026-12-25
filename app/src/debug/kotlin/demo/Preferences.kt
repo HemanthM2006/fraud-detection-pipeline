@@ -27,8 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
     PageBody {
         when (dest) {
             Page.Settings -> {
-                Choices(listOf("System", "Light", "Dark"), theme.collectAsState().value) { theme.value = it }
-                Label("Protection mode", 18, bold = true, mod = Modifier.fillMaxWidth())
+                SectionTitle("Protection mode")
                 Split {
                     listOf("Full", "Lite").forEach { name ->
                         val on = (name == "Lite") == lite
@@ -41,9 +40,11 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                     }
                 }
                 Panel {
-                    Line("Demo listening", "Simulate on-device consent", checked = consent) { consent = !consent }
-                    HorizontalDivider()
-                    Line("Protect unsaved numbers", "Excludes contacts and trusted numbers", checked = unsaved) { unsaved = !unsaved }
+                    if (!consent) {
+                        Line("Listening is off", "Review consent to enable the demo.", tail = "chevron_right") { go(Page.Welcome) }
+                        HorizontalDivider()
+                    }
+                    Line("Protect unsaved numbers", "Skip contacts and trusted numbers", checked = unsaved) { unsaved = !unsaved }
                     HorizontalDivider()
                     Line("Protect hidden numbers", "Private or withheld callers", checked = protectHidden) { protectHidden = !protectHidden }
                 }
@@ -53,18 +54,23 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                     links.forEachIndexed { index, item ->
                         if (index != 0) HorizontalDivider()
                         Line(when (item) {
-                            Page.Trusted -> "Never protect · Trusted numbers"
+                            Page.Trusted -> "Trusted numbers"
                             Page.Audio -> "Audio method & self-test"
-                            Page.Speech -> "Speech engine (Hindi / English)"
+                            Page.Speech -> "Speech engine"
                             Page.About -> "About & research notice"
                             else -> item.title
-                        }, tail = "chevron_right") { go(item) }
+                        }, tail = "chevron_right", compact = true) { go(item) }
                     }
                 }
+                Panel {
+                    Line("Demo listening", "Simulate consent for on-device analysis", checked = consent) { consent = !consent }
+                }
+                SectionTitle("Theme")
+                Choices(listOf("System", "Light", "Dark"), theme.collectAsState().value) { theme.value = it }
             }
             Page.Trusted -> TrustedNumbers()
             Page.Audio -> {
-                Label("No default selected. Real phone results are pending. Choose a temporary demo method.", color = sub)
+                Label("No method selected. Try a demo option below.", color = sub)
                 Options(listOf("Automatic" to "Try methods verified by the voice test.",
                     "Clean capture" to "Requires wireless debugging pairing.",
                     "Your voice" to "Only your microphone.",
@@ -78,16 +84,16 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                 Action("Clear demo choice", true) { audio = null; notify("Audio method undecided") }
             }
             Page.Upi -> {
-                Label("Pairing survival has not been verified on your phone.", color = sub)
-                Options(listOf("UPI-safe mode" to "Re-arm on Wi-Fi during an eligible call, then turn Developer options off.",
+                Label("These examples do not change your phone settings.", color = sub)
+                Options(listOf("UPI-safe mode" to "Reconnect on Wi-Fi when a call starts. Turn Developer options off when it ends.",
                     "Always armed" to "Keep wireless debugging and Developer options on."), upi) { upi = it }
-                if (upi == "Always armed") Reveal {
+                if (upi != "UPI-safe mode") Reveal {
                     Banner(Risk.Review, "Some bank apps may not open",
                         "Banking and UPI apps may detect wireless debugging. No settings are changed in this demo.")
                 }
             }
             Page.Speech -> {
-                Label("Speech default undecided until offline phone tests are complete.", color = sub)
+                Label("No speech engine selected. Try a demo option below.", color = sub)
                 Options(listOf("Automatic" to "Use the method selected after testing.",
                     "System speech" to "Android on-device Hindi recognizer.",
                     "Offline model" to "Hinglish speech recognition on your phone."), speech) { speech = it }
@@ -104,12 +110,13 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                 Panel { Line("Privacy notice", "Groq can receive transcript text only if you opt in with your own key. Audio is never uploaded. This demo accepts no real keys and sends nothing.", "lock") }
             }
             Page.Apps -> {
-                Label("Family alert contact", 18, bold = true, mod = Modifier.fillMaxWidth())
+                SectionTitle("Family alert contact")
                 FamilyCard()
                 Panel { Line("Family SMS", "Preview one SMS per Alert call", checked = sms) {
                     if (family == null) { pickerForTrust = false; go(Page.Picker) } else sms = !sms
                 } }
-                Heading("Protected payment apps", "Preview a warning when a payment app opens during an unknown call.")
+                SectionTitle("Protected payment apps")
+                Label("Warn me if I open one of these apps during an unknown call.", 14, sub)
                 Panel {
                     (payApps + customApps).forEach { name ->
                         Line(name, checked = name in payments) {
@@ -130,10 +137,11 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                 }
             }
             Page.Privacy -> {
-                Heading("Delete transcripts automatically")
+                SectionTitle("Delete transcripts automatically")
                 Options(listOf("After 1 day" to "Keep the most recent day.", "After 7 days" to "Default",
                     "Never" to "Keep until you delete them."), retention) { retention = it }
                 Label("The demo uses temporary examples only. No call audio or real transcripts are stored.", color = sub)
+                Spacer(Modifier.weight(1f))
                 Pill("Delete all data", Modifier.fillMaxWidth(), "delete", Color(0xffb3261e), Color.White) { dialog = "Delete all data?" }
             }
             Page.About -> {
@@ -160,7 +168,8 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
                     Label("You [00:44]  Kaun bol raha hai?", 14, numeric = true)
                     Label("Caller [01:35]  6-digit OTP jaldi bataiye.", 14, numeric = true)
                 }
-                Action("Open evaluation log") { go(Page.Evaluation) }
+                SectionTitle("Evaluation log")
+                Panel { Line(unknown, "Demo · Review 00:41 · Alert 01:35", "history", "chevron_right") { go(Page.Evaluation) } }
                 Action("View all status states", true) { preview(Page.Status) }
             }
             Page.Evaluation -> Evaluation()

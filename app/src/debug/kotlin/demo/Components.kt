@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
@@ -58,14 +59,14 @@ val icons = FontFamily(Font(R.font.icons))
 }
 
 @Composable fun Risk.colors(): Pair<Color, Color> = if (dark.current) when (this) {
-    Risk.Protected, Risk.Switched -> Color(0xff0f5223) to Color(0xffc4eed0)
+    Risk.Protected -> Color(0xff0f5223) to Color(0xffc4eed0)
     Risk.Alert -> Color(0xff8c1d18) to Color(0xfff9dedc)
-    Risk.Review, Risk.Wifi -> Color(0xff633900) to Color(0xffffdead)
+    Risk.Review, Risk.Wifi, Risk.Switched -> Color(0xff633900) to Color(0xffffdead)
     else -> high to sub
 } else when (this) {
-    Risk.Protected, Risk.Switched -> Color(0xffd8f3dc) to Color(0xff0a3d18)
+    Risk.Protected -> Color(0xffd8f3dc) to Color(0xff0a3d18)
     Risk.Alert -> Color(0xfff9dedc) to Color(0xff601410)
-    Risk.Review, Risk.Wifi -> Color(0xfffef0d1) to Color(0xff5c3400)
+    Risk.Review, Risk.Wifi, Risk.Switched -> Color(0xfffef0d1) to Color(0xff5c3400)
     else -> high to sub
 }
 
@@ -86,7 +87,7 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && motion.current) .965f else 1f, tween(STATE))
-    scale(scale).semantics { if (description != null) contentDescription = description }
+    graphicsLayer { scaleX = scale; scaleY = scale }.semantics { if (description != null) contentDescription = description }
         .clickable(source, ripple(), role = Role.Button, onClick = action)
 }
 
@@ -119,9 +120,9 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
 }
 
 @Composable fun Line(title: String, detail: String = "", icon: String = "", tail: String = "",
-    checked: Boolean? = null, click: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(if (click == null) Modifier else Modifier.tap(action = click))
-        .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+    checked: Boolean? = null, compact: Boolean = false, click: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = if (compact) 52.dp else 56.dp).then(if (click == null) Modifier else Modifier.tap(action = click))
+        .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (icon != "") IconMark(icon)
         Column(Modifier.weight(1f)) {
@@ -133,8 +134,8 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
     }
 }
 
-@Composable fun Choices(items: List<String>, selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+@Composable fun Choices(items: List<String>, selected: String, center: Boolean = false, onSelect: (String) -> Unit) {
+    Row(Modifier.then(if (center) Modifier else Modifier.fillMaxWidth()).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items.forEach { name ->
             val on = selected == name
@@ -150,8 +151,8 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
             Row(Modifier.fillMaxWidth().background(if (selected == label) secondary else low)
                 .tap { choose(label) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) { Label(label, 17, bold = true); Label(info, 14, sub) }
                 RadioButton(selected == label, null)
-                Column { Label(label, 18, bold = true); Label(info, 14, sub) }
             }
         }
     }
@@ -188,23 +189,28 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
 @Composable fun Ring(icon: String, bg: Color, fg: Color, breathe: Boolean = true, once: Boolean = false) {
     val enabled = motion.current && breathe
     val pulse = when {
-        !enabled -> 1f
+        !enabled -> remember { mutableFloatStateOf(1f) }
         once -> {
             val value = remember { Animatable(1f) }
             LaunchedEffect(Unit) {
                 value.animateTo(1.08f, tween(STATE))
                 value.animateTo(1f, tween(EXIT))
             }
-            value.value
+            value.asState()
         }
         else -> rememberInfiniteTransition(label = "Breathing ring")
             .animateFloat(1f, 1.16f, infiniteRepeatable(tween(1200), RepeatMode.Reverse),
-                label = "Listening").value
+                label = "Listening")
     }
-    Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(110.dp).scale(pulse).background(bg.copy(alpha = .18f), CircleShape))
+    val splash = icon == "brand"
+    Box(Modifier.size(if (splash) 184.dp else 128.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (splash) 152.dp else 110.dp)
+            .graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+            .then(if (splash) Modifier.border(1.5.dp, primary, CircleShape)
+            else Modifier.background(bg.copy(alpha = .18f), CircleShape)))
+        if (splash) Box(Modifier.size(128.dp).background(bg.copy(alpha = .4f), CircleShape))
         Box(Modifier.size(if (once) 96.dp else 80.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-            IconMark(icon, fg, 40)
+            if (splash) IconMark("verified_user", fg, 42) else IconMark(icon, fg, 40)
         }
     }
 }
@@ -227,4 +233,23 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
         Label(title, 26, bold = true)
         if (info.isNotEmpty()) Label(info, 16, sub)
     }
+}
+
+@Composable fun Badge(text: String, risk: Risk? = null, symbol: String? = risk?.icon, click: (() -> Unit)? = null) {
+    val (fill, tint) = risk?.colors() ?: (high to ink)
+    Row(Modifier.clip(CircleShape).background(fill)
+        .then(if (click != null) Modifier.heightIn(min = 48.dp).tap(action = click) else Modifier)
+        .padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        if (symbol != null) IconMark(symbol, tint, 18)
+        Label(text, 14, tint, true, center = true)
+    }
+}
+
+@Composable fun SectionTitle(text: String) {
+    Label(text, 18, bold = true, mod = Modifier.fillMaxWidth())
+}
+
+@Composable fun PhoneLabel(text: String, size: Int = 18, color: Color = ink) {
+    Label(text, size, color, true, numeric = true, center = true)
 }
