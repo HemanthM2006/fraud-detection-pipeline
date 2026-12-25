@@ -183,24 +183,6 @@ import com.scamcallguard.R
     }
 }
 
-@Composable fun NumberGrid(press: (String) -> Unit) {
-    val groups = listOf("", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "", "+", "")
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        "123456789*0#".chunked(3).forEachIndexed { i, keys ->
-            Split {
-                keys.forEachIndexed { j, key ->
-                    Column(Modifier.weight(1f).heightIn(min = 64.dp).clip(round).background(low)
-                        .tap { press(key.toString()) }.padding(4.dp),
-                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Label(key.toString(), 24, bold = true, numeric = true)
-                        if (groups[3*i+j].isNotEmpty()) Label(groups[3*i+j], 12, sub, true)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable fun Demo.Summary() {
     val entry = selected
     val alert = entry.verdict in listOf("Alert", "Scam")

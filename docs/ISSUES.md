@@ -17,3 +17,11 @@ Sherpa generated four characters from one second of constant non-speech audio. S
 ### Phase 2 build and UI checks
 
 The original Compose UI test dependency selected an Espresso version that called the unavailable InputManager.getInstance method on the Android 17 emulator. Constraining the existing test-only dependency to 3.7.0 resolved the runner failure. Compose BOM 2026.12.00 required SDK 37.1, so the app uses the test kit BOM compatible with installed SDK 37.0. Phone results remain pending.
+
+### Phase 3 phone trial
+
+- Needs phone test. Android 17 emulator only. No carrier audio, physical SIM pair, headset, manufacturer lock screen or three-day trial verified. Record device, OS, call type and outcome without personal numbers.
+- An incoming CallStyle update without its full-screen intent failed on API 37. Fixed by preserving the intent across incoming updates. Ongoing calls use a regular ongoing call notification with End and return actions.
+- The emulator cleared manual HOLD during call waiting while keeping SUPPORT_HOLD. The second incoming screen now checks support for automatic hold separately. Verify on each carrier with call waiting enabled.
+- Lite reports eligibility only through an informational notification. Missing screening callbacks, missing permissions, ambiguous overlapping calls or process death can suppress this notice. It never starts capture. The simulator test exercised a single eligible incoming call.
+- An isolated simulator crash during an active outgoing call switched to the built-in dialer with the call still active. Check recovery on target devices before relying on the app.

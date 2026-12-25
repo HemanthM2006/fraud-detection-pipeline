@@ -25,3 +25,7 @@ The offline Test D model is the [third-party sherpa-onnx conversion of Oriserve 
 Only debug builds of the app are enabled. Package com.scamcallguard.demo version 0.2 (2). API 30–37, AGP 9.5.3, Gradle 9.8.2 and Kotlin 2.4.20 as above. The app uses the same Compose BOM 2026.02.01, Material 3 1.4.0, Activity Compose 1.13.0, coroutines 1.11.0 and JUnit 5.14.4 as the kit. The Compose UI test dependency uses that BOM and constrains its existing transitive Espresso core to 3.7.0 for Android 17. Navigation is a temporary screen stack with Compose AnimatedContent and Android back handling.
 
 Bundled assets from [Plus Jakarta Sans](https://github.com/google/fonts/tree/main/ofl/plusjakartasans), [Spline Sans Mono](https://github.com/google/fonts/tree/main/ofl/splinesansmono) and [Material Icons](https://github.com/google/material-design-icons/tree/master/font) are stored under app/src/debug/res/font. License texts are under app/src/debug/assets/licenses. No runtime font downloads.
+
+## Phase 3 · Phone core
+
+Version 0.3 (3). The debug APK updates com.scamcallguard.demo and opens the real phone UI. Only the debug source set has the simulated activity. The unsigned release APK uses com.scamcallguard. AndroidX DataStore Preferences 1.3.0 persists local phone settings. Other versions remain as in Phase 2. See [the phone trial guide](PHONE.md).

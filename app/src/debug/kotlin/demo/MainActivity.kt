@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         val wide = maxWidth >= 720.dp
         val showTabs = page in tabs
         Row(Modifier.fillMaxSize()) {
-            if (wide && showTabs) Navigation(true)
+            if (wide && showTabs) Navigation(true, page) { go(it, true) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.widthIn(max = 620.dp).fillMaxWidth()) { Header() }
                 Box(Modifier.widthIn(max = 620.dp).weight(1f)) {
@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
                     Pill("End call", Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(16.dp).heightIn(min = 72.dp),
                         "call_end", Color.White, Color(0xffb3261e), 24) { finish() }
                 }
-                if (!wide && showTabs) Navigation(false)
+                if (!wide && showTabs) Navigation(false, page) { go(it, true) }
             }
         }
         var last by remember { mutableStateOf("") }
@@ -154,25 +154,6 @@ class MainActivity : ComponentActivity() {
             "Switch theme", Color.Transparent) { theme.value = if (night) "Light" else "Dark" }
         Pill("Demo", icon = "grid_view", bg = bg, fg = fg, size = 14) { dialog = "Demo" }
     }
-}
-
-@Composable private fun Demo.Navigation(rail: Boolean) {
-    val items = @Composable { dest: Page ->
-        val active = page == dest
-        val icon = listOf("dialpad", "history", "contacts", "settings")[tabs.indexOf(dest)]
-        Column(Modifier.widthIn(min = 64.dp).clip(round).tap { go(dest, true) }.padding(vertical = 7.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.width(64.dp).height(32.dp).background(if (active) secondary else Color.Transparent,
-                CircleShape), contentAlignment = Alignment.Center) { IconMark(icon, if (active) primary else sub, 22) }
-            Label(dest.title, 12, if (active) primary else sub, true)
-        }
-    }
-    val bg = MaterialTheme.colorScheme.surfaceContainer
-    if (rail) Column(Modifier.fillMaxHeight().background(bg).verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) { tabs.forEach { items(it) } }
-    else Row(Modifier.fillMaxWidth().background(bg).then(if (large.current)
-        Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-        horizontalArrangement = Arrangement.SpaceEvenly) { tabs.forEach { items(it) } }
 }
 
 @Composable private fun Demo.Body(dest: Page) {

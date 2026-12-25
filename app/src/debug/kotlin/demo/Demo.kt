@@ -3,32 +3,6 @@ package demo
 import androidx.compose.runtime.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class Page(val title: String) {
-    Splash("Splash"), Welcome("Welcome and consent"), Role("Default phone"), Permissions("Permissions"),
-    Battery("Battery and Autostart"), Voice("Voice self-test"), Pair("Pair Clean capture"),
-    Family("Trusted family contact"), Keypad("Keypad"), Recents("Recents"), Contacts("Contacts"),
-    Summary("Call summary"), Incoming("Incoming call"), Outgoing("Outgoing call"),
-    Live("In-call"), Second("Second incoming call"), Status("Protection states"), Alert("Full-screen Alert"),
-    Payment("Payment warning"), Notifications("Notifications & SMS"), Settings("Settings"),
-    Trusted("Trusted numbers"), Audio("Audio method"), Upi("UPI-safe mode"), Speech("Speech engine"),
-    Judge("AI judge"), Apps("Family & payment apps"), Privacy("Transcripts & data"), About("About"),
-    Debug("Debug & evaluation"), Picker("Contact picker"), Evaluation("Evaluation")
-}
-
-enum class ViewState(val label: String) {
-    Normal("Default"), Loading("Loading"), Empty("Empty"), Error("Error"),
-    Denied("Permission denied"), Success("Success")
-}
-
-enum class Risk(val title: String, val icon: String, val detail: String) {
-    Protected("Protected", "verified_user", "Listening on-device. No scam signs so far."),
-    Review("Review", "warning", "Suspicious — stay alert. Do not share OTP, PIN, card or bank details."),
-    Alert("Alert", "gpp_bad", "Caller asked for your bank OTP."),
-    Paused("Not protected", "shield", "Protection paused. Tap Resume to listen again."),
-    Wifi("Needs Wi-Fi", "wifi_off", "Clean capture needs Wi-Fi to re-arm after restart."),
-    Switched("Method switched", "swap_horiz", "Clean capture disconnected. Speaker protection is active.")
-}
-
 data class Person(val name: String, val number: String) {
     val initials get() = name.split(" ").take(2).joinToString("") { it.take(1) }
 }
@@ -39,7 +13,7 @@ val contacts = listOf(
 const val unknown = "+91 98112 73045"
 const val hidden = "Private number"
 const val emergency = "Emergency call"
-val tabs = listOf(Page.Keypad, Page.Recents, Page.Contacts, Page.Settings)
+
 val payApps = listOf("Google Pay", "PhonePe", "Paytm", "BHIM UPI", "YONO SBI")
 val methods = listOf("Clean capture", "Your voice", "Speaker protection")
 val permissions = listOf("Contacts", "Phone", "Call log", "Notifications", "Microphone", "Usage access", "Full-screen alerts")

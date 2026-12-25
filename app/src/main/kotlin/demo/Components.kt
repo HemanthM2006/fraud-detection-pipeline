@@ -253,3 +253,66 @@ fun Modifier.tap(description: String? = null, action: () -> Unit) = composed {
 @Composable fun PhoneLabel(text: String, size: Int = 18, color: Color = ink) {
     Label(text, size, color, true, numeric = true, center = true)
 }
+enum class Page(val title: String) {
+    Splash("Splash"), Welcome("Welcome and consent"), Role("Default phone"), Permissions("Permissions"),
+    Battery("Battery and Autostart"), Voice("Voice self-test"), Pair("Pair Clean capture"),
+    Family("Trusted family contact"), Keypad("Keypad"), Recents("Recents"), Contacts("Contacts"),
+    Summary("Call summary"), Incoming("Incoming call"), Outgoing("Outgoing call"),
+    Live("In-call"), Second("Second incoming call"), Status("Protection states"), Alert("Full-screen Alert"),
+    Payment("Payment warning"), Notifications("Notifications & SMS"), Settings("Settings"),
+    Trusted("Trusted numbers"), Audio("Audio method"), Upi("UPI-safe mode"), Speech("Speech engine"),
+    Judge("AI judge"), Apps("Family & payment apps"), Privacy("Transcripts & data"), About("About"),
+    Debug("Debug & evaluation"), Picker("Contact picker"), Evaluation("Evaluation")
+}
+
+enum class ViewState(val label: String) {
+    Normal("Default"), Loading("Loading"), Empty("Empty"), Error("Error"),
+    Denied("Permission denied"), Success("Success")
+}
+
+enum class Risk(val title: String, val icon: String, val detail: String) {
+    Protected("Protected", "verified_user", "Listening on-device. No scam signs so far."),
+    Review("Review", "warning", "Suspicious — stay alert. Do not share OTP, PIN, card or bank details."),
+    Alert("Alert", "gpp_bad", "Caller asked for your bank OTP."),
+    Paused("Not protected", "shield", "Protection paused. Tap Resume to listen again."),
+    Wifi("Needs Wi-Fi", "wifi_off", "Clean capture needs Wi-Fi to re-arm after restart."),
+    Switched("Method switched", "swap_horiz", "Clean capture disconnected. Speaker protection is active.")
+}
+
+val tabs = listOf(Page.Keypad, Page.Recents, Page.Contacts, Page.Settings)
+@Composable fun NumberGrid(press: (String) -> Unit) {
+    val groups = listOf("", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "", "+", "")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        "123456789*0#".chunked(3).forEachIndexed { i, keys ->
+            Split {
+                keys.forEachIndexed { j, key ->
+                    Column(Modifier.weight(1f).heightIn(min = 64.dp).clip(round).background(low)
+                        .tap { press(key.toString()) }.padding(4.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Label(key.toString(), 24, bold = true, numeric = true)
+                        if (groups[3*i+j].isNotEmpty()) Label(groups[3*i+j], 12, sub, true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable fun Navigation(rail: Boolean, page: Page, select: (Page) -> Unit) {
+    val items = @Composable { dest: Page ->
+        val active = page == dest
+        val icon = listOf("dialpad", "history", "contacts", "settings")[tabs.indexOf(dest)]
+        Column(Modifier.widthIn(min = 64.dp).clip(round).tap { select(dest) }.padding(vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(64.dp).height(32.dp).background(if (active) secondary else Color.Transparent,
+                CircleShape), contentAlignment = Alignment.Center) { IconMark(icon, if (active) primary else sub, 22) }
+            Label(dest.title, 12, if (active) primary else sub, true)
+        }
+    }
+    val bg = MaterialTheme.colorScheme.surfaceContainer
+    if (rail) Column(Modifier.fillMaxHeight().background(bg).verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) { tabs.forEach { items(it) } }
+    else Row(Modifier.fillMaxWidth().background(bg).then(if (large.current)
+        Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+        horizontalArrangement = Arrangement.SpaceEvenly) { tabs.forEach { items(it) } }
+}

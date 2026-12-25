@@ -10,15 +10,14 @@ android {
         applicationId = "com.scamcallguard"
         minSdk = 30
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".demo" } }
-    buildFeatures { compose = true }
+    buildFeatures { buildConfig = true; compose = true }
     testOptions.unitTests.all { it.useJUnitPlatform() }
 }
-androidComponents.beforeVariants { it.enable = it.buildType == "debug" }
 
 dependencies {
     listOf("telecom", "capture", "stt", "detect", "guard", "data").forEach {
