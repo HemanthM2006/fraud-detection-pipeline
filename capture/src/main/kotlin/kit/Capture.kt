@@ -4,16 +4,31 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.media.*
 import android.view.accessibility.AccessibilityEvent
-import java.io.*
-import java.net.Socket
-import android.os.Looper
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class VoiceService : AccessibilityService() {
-    companion object { @Volatile var current: VoiceService? = null }
-    override fun onServiceConnected() { current = this }
-    override fun onDestroy() { current = null; super.onDestroy() }
+    companion object {
+        internal val connection = MutableStateFlow<VoiceService?>(null)
+        val current get() = connection.value
+    }
+    override fun onServiceConnected() { connection.value = this }
+    override fun onDestroy() {
+        connection.compareAndSet(this,null)
+        super.onDestroy()
+    }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
+
+    internal fun frames() = kotlinx.coroutines.flow.flow<ByteArray> {
+        withRecorders(listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION)) { records ->
+            val frame = ByteArray(FRAME)
+            while (current === this@VoiceService) {
+                check(!records.single().frame(frame, 0)) { "Android silenced the microphone" }
+                emit(frame)
+            }
+            // A rebind releases the recorder before the engine checks the new service.
+        }
+    }
 
     fun capture(checkCall: () -> Unit): TrackData {
         val data = TrackData(SECONDS)
@@ -36,7 +51,7 @@ class TrackData(seconds: Int) {
 }
 
 @SuppressLint("MissingPermission")
-private fun withRecorders(sources: List<Int>, run: (List<AudioRecord>) -> Unit) {
+internal inline fun withRecorders(sources: List<Int>, run: (List<AudioRecord>) -> Unit) {
     val records = mutableListOf<AudioRecord>()
     try {
         for (source in sources) {
@@ -55,7 +70,7 @@ private fun withRecorders(sources: List<Int>, run: (List<AudioRecord>) -> Unit) 
     }
 }
 
-private fun AudioRecord.frame(buffer: ByteArray, offset: Int): Boolean {
+internal fun AudioRecord.frame(buffer: ByteArray, offset: Int): Boolean {
     var n = 0
     while (n < FRAME) {
         val read = read(buffer, offset + n, FRAME - n, AudioRecord.READ_BLOCKING)
@@ -63,39 +78,4 @@ private fun AudioRecord.frame(buffer: ByteArray, offset: Int): Boolean {
         n += read
     }
     return activeRecordingConfiguration?.isClientSilenced == true
-}
-
-// app_process entry point. Only the local shell process opens telephony sources.
-object ShellAudio {
-    @JvmStatic fun main(args: Array<String>) {
-        check(android.os.Process.myUid() == 2000)
-        Looper.prepare()
-        Socket("127.0.0.1", args[0].toInt()).use { socket ->
-            socket.soTimeout = 5000
-            val out = DataOutputStream(socket.getOutputStream().buffered())
-            out.writeUTF(args[1])
-            out.flush()
-            val input = DataInputStream(socket.getInputStream())
-            check(input.readUTF() == args[2])
-            val sources = if (args[3] == "mixed") listOf(MediaRecorder.AudioSource.VOICE_CALL)
-                else listOf(MediaRecorder.AudioSource.VOICE_DOWNLINK, MediaRecorder.AudioSource.VOICE_UPLINK)
-            try {
-                withRecorders(sources) { records ->
-                    val frame = ByteArray(FRAME)
-                    repeat(args[4].toInt() * 50) {
-                        records.forEach { rec ->
-                            val muted = rec.frame(frame, 0)
-                            out.writeByte(if (muted) 1 else 0)
-                            out.write(frame)
-                        }
-                        out.flush()
-                    }
-                }
-            } catch (e: Throwable) {
-                out.writeByte(2)
-                out.writeUTF(e.toString().take(400))
-                out.flush()
-            }
-        }
-    }
 }

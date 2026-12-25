@@ -43,7 +43,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("com.flyfishxu:kadb:2.1.5")
+    implementation(project(":capture"))
     implementation(files(runtimeAar).builtBy(fetchSherpa))
     testImplementation(platform("org.junit:junit-bom:5.14.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

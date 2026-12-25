@@ -27,10 +27,12 @@ fun levels(pcm: ByteArray, silenced: Boolean = false): Levels {
     return Levels(peak, zeros, pcm.size / 2, silenced)
 }
 
-fun wave(pcm: ByteArray): ByteArray = ByteBuffer.allocate(44 + pcm.size).order(ByteOrder.LITTLE_ENDIAN)
-    .put("RIFF".toByteArray()).putInt(36 + pcm.size).put("WAVEfmt ".toByteArray()).putInt(16)
+fun wave(pcm: ByteArray): ByteArray = waveHeader(pcm.size) + pcm
+
+fun waveHeader(size: Int): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+    .put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16)
     .putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16)
-    .put("data".toByteArray()).putInt(pcm.size).put(pcm).array()
+    .put("data".toByteArray()).putInt(size).array()
 
 fun decodeWave(bytes: ByteArray): ByteArray {
     val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

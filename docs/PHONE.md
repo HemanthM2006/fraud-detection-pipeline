@@ -1,5 +1,7 @@
 # Phase 3 phone trial
 
+This page describes the Phase 3 build. For version 0.4, follow [Phase 4 audio testing](CAPTURE.md) after phone setup. Version 0.4 adds optional audio capture.
+
 Use a spare Android 11+ phone. This build handles real calls and can incur normal carrier charges. Only the **Demo** button opens simulated screens. Use Android Back from the demo dashboard to return to the phone. The live view never listens, records, transcribes, scores or sends messages. There is no capture or speech default.
 
 ## Install and restore

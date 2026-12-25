@@ -29,3 +29,7 @@ Bundled assets from [Plus Jakarta Sans](https://github.com/google/fonts/tree/mai
 ## Phase 3 · Phone core
 
 Version 0.3 (3). The debug APK updates com.scamcallguard.demo and opens the real phone UI. Only the debug source set has the simulated activity. The unsigned release APK uses com.scamcallguard. AndroidX DataStore Preferences 1.3.0 persists local phone settings. Other versions remain as in Phase 2. See [the phone trial guide](PHONE.md).
+
+## Phase 4 · Audio capture
+
+Version 0.4 (4). The app and test kit now use the same capture module, Kadb 2.1.5, coroutines 1.11.0 and Android AudioRecord. The capture module constrains existing transitive AndroidX Core and ProfileInstaller dependencies to 1.18.0 and 1.4.1 for offline builds. No new capture library. See [the audio trial guide](CAPTURE.md).

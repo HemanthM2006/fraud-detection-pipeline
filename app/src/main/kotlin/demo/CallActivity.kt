@@ -103,7 +103,8 @@ class CallActivity : ComponentActivity() {
             Label(line.title,28,bold = true,center = true)
             if (line.identity?.name != null) PhoneLabel(line.number,16,sub)
             Label(line.identity?.decision?.label ?: "Checking caller…",color = sub,center = true)
-            Badge("Not protected · No listening or analysis",Risk.Paused)
+            if (line.active && line.identity?.decision?.eligible == true && others.isEmpty()) AudioPanel(line.id)
+            else Badge("Not protected · No listening or analysis",Risk.Paused)
         } else {
             NumberGrid { act(it) }
             Action("Close keypad",true) { GuardCalls.dialpad.value = false }

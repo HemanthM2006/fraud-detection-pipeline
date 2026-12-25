@@ -25,3 +25,11 @@ The original Compose UI test dependency selected an Espresso version that called
 - The emulator cleared manual HOLD during call waiting while keeping SUPPORT_HOLD. The second incoming screen now checks support for automatic hold separately. Verify on each carrier with call waiting enabled.
 - Lite reports eligibility only through an informational notification. Missing screening callbacks, missing permissions, ambiguous overlapping calls or process death can suppress this notice. It never starts capture. The simulator test exercised a single eligible incoming call.
 - An isolated simulator crash during an active outgoing call switched to the built-in dialer with the call still active. Check recovery on target devices before relying on the app.
+
+### Phase 4 capture trials
+
+- Needs phone test. No physical-device evidence for either channel, shell privileges, ADB pairing survival, screen-off operation, UPI compatibility or speech quality. No engine or speech default was selected. Automatic capture, speaker fallback and debug WAV saving start off.
+- Android 17 simulator produced enough nonzero samples for voice and speaker signal tests, including a 96,044-byte receiver WAV and a mixed WAV. This is not evidence of speech or track isolation. Preserve Phase 5 VAD and negative fixtures.
+- A coroutine scope name collision cancelled the session observer after one eligible call. Renamed the shutdown path to stopCapture and repeated two consecutive calls. Pause stopped the first session and the second started a new session.
+- Android UI automation temporarily disconnected accessibility on this AVD. A single rebind can now resume after releasing the old recorder. Persistent disconnection fails visibly and requires a new signal test. Use adb screencap and service diagnostics instead of uiautomator dump during audio trials.
+- Safe-mode cleanup is attempted after failure, pause and end. If Android kills the process during debugging, the recovery marker is checked at the next launch. Verify the three switches manually. Always armed maintenance is process-bound and can be interrupted by Android or an untrusted network.

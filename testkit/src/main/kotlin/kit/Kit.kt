@@ -25,7 +25,7 @@ class Kit : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        KadbCert.configure(OkioFilePrivateKeyStore(File(noBackupFilesDir, "adb.pem").path.toPath()))
+        configureKey()
         if (history.exists()) events.value = history.readLines().map { runCatching { JSONTokener(it).nextValue().toString() }.getOrDefault("Incomplete log entry") }
         refresh()
     }

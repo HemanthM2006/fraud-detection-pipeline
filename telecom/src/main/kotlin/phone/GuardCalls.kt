@@ -31,6 +31,10 @@ object Session {
             error.value = "Could not change the call. Check the call status."
         }
     }
+    suspend fun eligibleNow(id: String): Boolean {
+        val details = withContext(Dispatchers.Main.immediate) { service?.detailsFor(id) } ?: return false
+        return withContext(Dispatchers.IO) { service?.identify(details)?.decision?.eligible == true }
+    }
     fun screen(context: Context) = Intent().setClassName(context,"demo.CallActivity")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }
@@ -81,6 +85,8 @@ class GuardCalls : InCallService() {
                 d.can(Call.Details.CAPABILITY_SUPPORT_HOLD), choices)
         }
     }
+
+    internal fun detailsFor(id: String) = tracked.values.singleOrNull { it.id == id }?.call?.details
 
     override fun onCallAdded(call: Call) {
         Session.service = this

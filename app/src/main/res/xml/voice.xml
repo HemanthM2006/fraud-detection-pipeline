@@ -1,0 +1,4 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/voice" android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false" android:canPerformGestures="false"
+    android:canRequestFilterKeyEvents="false"/>

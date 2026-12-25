@@ -37,7 +37,7 @@ import android.provider.CallLog.Calls
 
 private const val full = RoleManager.ROLE_DIALER
 private const val lite = RoleManager.ROLE_CALL_SCREENING
-private const val inactive = "No listening or scam analysis in this version."
+private const val inactive = "Audio is optional. Scam detection is unavailable."
 
 class PhoneActivity : ComponentActivity() {
     private var revision by mutableIntStateOf(0)
@@ -127,7 +127,8 @@ class PhoneActivity : ComponentActivity() {
         fun back() {
             page = when(page) {
                 Page.Picker -> picker
-                Page.Trusted,Page.Permissions,Page.Role,Page.Family -> if (p[Keys.setup] == true) Page.Settings else Page.Welcome
+                Page.Pair -> Page.Voice
+                Page.Voice,Page.Trusted,Page.Permissions,Page.Role,Page.Family -> if (p[Keys.setup] == true) Page.Settings else Page.Welcome
                 else -> Page.Recents
             }
         }
@@ -238,7 +239,7 @@ class PhoneActivity : ComponentActivity() {
                                         Heading("Scam Call Guard","Research prototype · " + inactive)
                                         Panel(pad=16) {
                                             Label("Use this app for calls, or keep your phone app in Lite mode.")
-                                            Label("Contacts and call history stay on this phone. No audio is captured. Warnings are not proof of fraud.")
+                                            Label("Contacts and call history stay on this phone. Audio is off until you opt in. Warnings are not proof of fraud.")
                                             Label("Change your phone app at any time in Android’s Default apps settings.")
                                         }
                                         Action("Agree and continue") { page = Page.Role }
@@ -260,8 +261,9 @@ class PhoneActivity : ComponentActivity() {
                                     Page.Permissions -> {
                                         Label(mode)
                                         access()
-                                        Action("Continue") { page = Page.Family }
+                                        Action("Continue") { page = if (dialer) Page.Voice else Page.Family }
                                     }
+                                    Page.Voice, Page.Pair -> AudioSetup(dest,p,version,::ask,::launch,{page=it},::update)
                                     Page.Family -> {
                                         Heading("Optional family contact","Stored locally. SMS alerts are unavailable.")
                                         Label(p[Keys.family] ?: "No contact selected")
@@ -276,6 +278,7 @@ class PhoneActivity : ComponentActivity() {
                                         Banner(Risk.Paused,"Not protected",inactive)
                                         Panel {
                                             Line(mode,"Choose Full or Lite","call","chevron_right") { page = Page.Role }
+                                            Line("Voice self-test","Capture methods and pairing","mic","chevron_right") { page = Page.Voice }
                                             Line("Permissions","Review phone access","settings","chevron_right") { page = Page.Permissions }
                                             Line("Android default apps","Restore your previous phone app","call") {
                                                 launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
@@ -296,7 +299,7 @@ class PhoneActivity : ComponentActivity() {
                                         }
                                         SectionTitle("Theme")
                                         Choices(listOf("System","Light","Dark"),p[Keys.theme] ?: "System") { theme(it) }
-                                        Label("Research prototype. No audio capture or scam detection.",14,sub)
+                                        Label("Research prototype. No scam detection.",14,sub)
                                     }
                                     Page.Trusted -> {
                                         var number by rememberSaveable { mutableStateOf("") }

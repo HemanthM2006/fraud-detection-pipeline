@@ -4,14 +4,15 @@ plugins {
 }
 
 android {
+    packaging.resources.merges += "META-INF/LICENSE.md"
     namespace = "com.scamcallguard"
     compileSdk = 37
     defaultConfig {
         applicationId = "com.scamcallguard"
         minSdk = 30
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".demo" } }
