@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>01. Welcome &amp; Consent (Light) — Scam Call Guard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#061449',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E2A5E',
+        'light-on-primary-container': '#D8E0FF',
+        'light-secondary': '#595D74',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DEE1FD',
+        'light-on-secondary-container': '#161A2E',
+        'light-tertiary': '#2C1300',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCC4',
+        'light-on-tertiary-container': '#2F1400',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FBF8FE',
+        'light-on-background': '#1B1B1F',
+        'light-surface': '#FBF8FE',
+        'light-surface-dim': '#DBD9DE',
+        'light-surface-bright': '#FBF8FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2F8',
+        'light-surface-container': '#EFEDF2',
+        'light-surface-container-high': '#EAE7EC',
+        'light-surface-container-highest': '#E4E1E7',
+        'light-on-surface': '#1B1B1F',
+        'light-surface-variant': '#E2E1ED',
+        'light-on-surface-variant': '#45464F',
+        'light-outline': '#767680',
+        'light-outline-variant': '#C6C5D1',
+        'light-inverse-surface': '#303034',
+        'light-inverse-on-surface': '#F2F0F5',
+        'light-inverse-primary': '#B9C3FF',
+        'light-risk-safe': '#146C2E',
+        'light-on-risk-safe': '#FFFFFF',
+        'light-risk-safe-container': '#D8F3DC',
+        'light-on-risk-safe-container': '#0A3D18',
+        'light-risk-review': '#9A5B00',
+        'light-on-risk-review': '#FFFFFF',
+        'light-risk-review-container': '#FEF0D1',
+        'light-on-risk-review-container': '#5C3400',
+        'light-risk-alert': '#B3261E',
+        'light-on-risk-alert': '#FFFFFF',
+        'light-risk-alert-container': '#F9DEDC',
+        'light-on-risk-alert-container': '#601410',
+        'dark-primary': '#B9C3FF',
+        'dark-on-primary': '#202C60',
+        'dark-primary-container': '#1E2A5E',
+        'dark-on-primary-container': '#DDE1FF',
+        'dark-secondary': '#C2C5E0',
+        'dark-on-secondary': '#2B2F44',
+        'dark-secondary-container': '#44485E',
+        'dark-on-secondary-container': '#DEE1FD',
+        'dark-tertiary': '#FBB887',
+        'dark-on-tertiary': '#4E2601',
+        'dark-tertiary-container': '#693C14',
+        'dark-on-tertiary-container': '#FFDCC4',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131317',
+        'dark-on-background': '#E4E1E7',
+        'dark-surface': '#131317',
+        'dark-surface-dim': '#131317',
+        'dark-surface-bright': '#39393D',
+        'dark-surface-container-lowest': '#0E0E12',
+        'dark-surface-container-low': '#1B1B1F',
+        'dark-surface-container': '#1F1F23',
+        'dark-surface-container-high': '#2A2A2E',
+        'dark-surface-container-highest': '#343438',
+        'dark-on-surface': '#E4E1E7',
+        'dark-surface-variant': '#45464F',
+        'dark-on-surface-variant': '#C6C5D1',
+        'dark-outline': '#90909A',
+        'dark-outline-variant': '#45464F',
+        'dark-inverse-surface': '#E4E1E7',
+        'dark-inverse-on-surface': '#303034',
+        'dark-inverse-primary': '#505B92',
+        'dark-risk-safe': '#6DD58C',
+        'dark-on-risk-safe': '#003915',
+        'dark-risk-safe-container': '#0F5223',
+        'dark-on-risk-safe-container': '#C4EED0',
+        'dark-risk-review': '#FFB951',
+        'dark-on-risk-review': '#452600',
+        'dark-risk-review-container': '#633900',
+        'dark-on-risk-review-container': '#FFDEAD',
+        'dark-risk-alert': '#F2B8B5',
+        'dark-on-risk-alert': '#601410',
+        'dark-risk-alert-container': '#8C1D18',
+        'dark-on-risk-alert-container': '#F9DEDC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '250ms',
+        'surface-exit': '180ms',
+        'listening-pulse': '2400ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'listening-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'listening-pulse': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-page-margin py-gutter-lg max-w-[390px] mx-auto gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between">
+      <div class="inline-flex items-center gap-gutter-sm">
+        <span class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shield</span>
+        </span>
+        <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Scam Call Guard</span>
+      </div>
+      <span class="px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Step 1 of 7</span>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="headline-lg">
+          Calm protection for calls from unsaved numbers
+        </h1>
+        <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-lg">
+          Works as your phone app. Checks unknown calls live in Hindi and English so you can decide safely.
+        </p>
+      </div>
+
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary mt-0.5 shrink-0" aria-hidden="true">hearing</span>
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">What the app hears</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Only calls from unsaved or hidden numbers are analysed. Saved contacts and emergency calls are never listened to.</p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary mt-0.5 shrink-0" aria-hidden="true">smartphone</span>
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Data stays on your phone</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Call audio and transcripts stay on this device by default. Nothing is uploaded to a server.</p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary mt-0.5 shrink-0" aria-hidden="true">info</span>
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Research prototype</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">A warning is a helpful signal, not proof of fraud. Always verify with your bank on its official number.</p>
+          </div>
+        </div>
+      </article>
+
+      <label class="min-h-[48px] px-gutter-md py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container flex items-center gap-gutter-md cursor-pointer">
+        <input type="checkbox" checked class="w-5 h-5 rounded-sm text-light-primary focus:ring-light-primary bg-light-surface-container-lowest border-light-outline dark:text-dark-primary dark:focus:ring-dark-primary dark:border-dark-outline dark:bg-dark-surface-container-highest">
+        <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">I understand this is a research prototype and agree to on-device call analysis.</span>
+      </label>
+      <!-- Not now notice (hidden by default) -->
+      <article id="not-now-card" hidden class="rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-high p-gutter-md flex flex-col gap-gutter-sm border border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">
+            You can continue without live listening and still use the phone app, or turn on protection later in Settings.
+          </p>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm">
+          <button type="button" onclick="document.getElementById(&#39;not-now-card&#39;).hidden = true" class="min-h-[48px] px-gutter-md rounded-full text-light-primary dark:text-dark-primary font-label text-label-md">Close</button>
+          <a href="../02-default-phone/DefaultPhoneApp.html" class="min-h-[48px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-md inline-flex items-center justify-center">Continue anyway</a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="flex flex-col gap-gutter-sm pt-gutter-sm">
+      <a href="../02-default-phone/DefaultPhoneApp.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm">
+        <span data-design-text-token="label-lg">I agree</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </a>
+      <button type="button" onclick="document.getElementById(&#39;not-now-card&#39;).hidden = false" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-lg inline-flex items-center justify-center">
+        <span data-design-text-token="label-lg">Not now</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

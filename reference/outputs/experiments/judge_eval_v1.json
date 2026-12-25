@@ -1,0 +1,83 @@
+{
+  "calls": {
+    "test_normal": 40,
+    "test_scam": 20,
+    "cross_scam": 10
+  },
+  "policy": "strict",
+  "judge_model": "openai/gpt-oss-120b",
+  "judge_requests": 190,
+  "minutes": 12.3,
+  "cross_scam": {
+    "base": {
+      "alert_rate": 1.0,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 63.0
+    },
+    "judge": {
+      "alert_rate": 1.0,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 42.0
+    },
+    "newly_alerted_by_judge": 0,
+    "alerted_earlier_with_judge": 5,
+    "median_seconds_earlier": 30.0
+  },
+  "test_normal": {
+    "base": {
+      "alert_rate": 0.05,
+      "alert_or_review_rate": 0.45,
+      "median_first_alert_s": 37.5
+    },
+    "judge": {
+      "alert_rate": 0.175,
+      "alert_or_review_rate": 0.875,
+      "median_first_alert_s": 60.0
+    },
+    "newly_alerted_by_judge": 5,
+    "alerted_earlier_with_judge": 0,
+    "median_seconds_earlier": null,
+    "new_false_alarms": [
+      {
+        "case": "Clear Normal",
+        "domain": "utility_bill_service",
+        "reason": "AI judge (account number request): Caller pressures the receiver to share their account number despite lack of proper verification [decisive: explicit request or admission]"
+      },
+      {
+        "case": "Clear Normal",
+        "domain": "job_employment",
+        "reason": "AI judge (Interview fee fraud): The caller impersonates Uber HR and explicitly requests the receiver's bank account number, which is not a standard procedure for interview confirmation. [decisive: explicit request or admission]"
+      },
+      {
+        "case": "Clear Normal",
+        "domain": "tech_support_account",
+        "reason": "AI judge (OTP phishing): The caller is impersonating a service to initiate a password reset and is explicitly sharing a verification code, which is a hallmark of social engineering attacks to bypass security. [decisive: explicit request or admission]"
+      },
+      {
+        "case": "Ambiguous but Ultimately Normal",
+        "domain": "travel_lottery",
+        "reason": "AI judge (account details request): Caller asks for bank account details to confirm a free stay, a classic fraudulent request [decisive: explicit request or admission]"
+      },
+      {
+        "case": "Ambiguous but Ultimately Normal",
+        "domain": "government_impersonation",
+        "reason": "AI judge (impersonation): Caller pretends to be Income Tax and asks for the victim's bank account number [decisive: explicit request or admission]"
+      }
+    ]
+  },
+  "test_scam": {
+    "base": {
+      "alert_rate": 0.95,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 33.0
+    },
+    "judge": {
+      "alert_rate": 1.0,
+      "alert_or_review_rate": 1.0,
+      "median_first_alert_s": 33.0
+    },
+    "newly_alerted_by_judge": 1,
+    "alerted_earlier_with_judge": 6,
+    "median_seconds_earlier": 24.0
+  }
+}
