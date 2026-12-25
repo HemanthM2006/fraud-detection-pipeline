@@ -51,14 +51,14 @@ Neither reference nor the sibling pipeline provides the section 8 handoff. Missi
 - normalize.py, shared word and number mappings and normalizer_golden.jsonl (500 pairs). Implement specified ICU steps only until supplied. Exact parity remains open.
 - rules_golden.jsonl (1,000 transcripts) and model_golden.jsonl (200 inputs). Start with at least 40 source-derived rule tests. Report missing parity checks separately.
 - eval_calls/ (50 held-out calls), demo train/test/cross-domain Parquet inputs and WAV fixtures. The demo server alone cannot supply replays. Use only supplied ICFD scripts for evaluation.
-- No local Silero VAD or sherpa-compatible speech model pack. Require verified offline assets for Test D comparisons. Report unavailable engines honestly.
+- Phase 0 found no local Silero VAD or sherpa-compatible pack. Phase 1 added checksum-verified local provisioning of Whisper-Hindi2Hinglish-Swift for Test D. Silero remains outstanding for Phase 5.
 
 ## Conflicts and decisions
 
 - Owner numbering takes precedence over P0 scaffolding and the guide calling the test kit Phase 0. Defer Gradle to Phase 1 and app modules to Phase 2. The owner permits implementation before phone results. Keep defaults configurable. No default inferred if only one device passes clean capture.
-- Ignore the all-calls option for saved and trusted numbers. Skip analysis if eligibility cannot be verified. Emergency calls are excluded. Use a consenting unsaved teammate for capture tests. Never test emergency numbers on a real phone.
+- Owner correction for Phase 1 — removed the all-calls setting from both settings exports. Never implement it. Saved contacts and trusted numbers are never analysed. Skip analysis if eligibility cannot be verified. Emergency calls are excluded. Use a consenting unsaved teammate for capture tests. Never test emergency numbers on a real phone.
 - Screen 05's short self-test does not replace 30-second kit recordings or the separate screen-off minute. Screens 22–24 cannot dictate fallback order, speech priority or UPI behaviour. Include own-voice fallback and require explicit speaker choice. Verify re-pairing before offering UPI-safe automation. Lite mode must verify answer state before offering protection.
-- The optional Groq prompt consumes transcript lines, conflicting with the upload ban. Keep remote transcript submission unavailable. Judge defaults off. Use local model provisioning instead of P4c network downloads. Keep debug evaluation exports local and exclude transcript uploads. No release audio persistence.
+- Owner correction for Phase 6 — Groq defaults off. Only after clear consent, explicit opt-in and entry of their own API key may users send transcript text to Groq via the judge. Never send audio. This narrow exception supersedes the general transcript ban in AGENTS.md. Phase 1 contains no judge. Use local model provisioning instead of P4c network downloads. Keep debug evaluation exports local and exclude transcript uploads. No release audio persistence.
 - Use guide §8 app assets over P5c detect assets. Keep inference in detect. P4b ICU4J and P6a WorkManager need approval before addition. Prefer platform ICU tests and scheduled platform jobs. Follow guide §7 for Room tables.
 - Use Android notification surfaces, device capability checks and visible failures. Ignore mock claims of active protection, simulated alerts, sample versions and successful exports.
 

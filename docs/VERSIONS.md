@@ -1,12 +1,21 @@
 # Versions
 
-Phase 0 is a documentation audit. No Gradle project or dependencies have been added.
+Phase 1 builds only :testkit (debug). Package com.scamcallguard.testkit, version 0.1 (1).
 
-| Item | Evidence or decision |
+| Component | Version used |
 | --- | --- |
-| Minimum SDK | API 30 per guide §5 |
-| Local SDK | Android 17, API 37.0, platform revision 2, preview SDK 0 (installed source.properties) |
-| Compile and target SDK | Verify latest stable at first build. No target configured yet. |
-| JDK, Gradle, Android Gradle plugin, Kotlin, Compose, coroutines, JUnit and other libraries | Record exact resolved versions as introduced, starting with testkit in Phase 1. |
+| Android SDK | min 30, compile and target 37, installed 37.0 revision 2, build tools 36.0.0 |
+| JDK | Eclipse Adoptium 17.0.16 |
+| Gradle / Android Gradle plugin | 9.8.2 / 9.5.3 |
+| Kotlin / Compose compiler plugin | 2.4.20 |
+| Compose BOM / Material 3 | 2026.02.01 / 1.4.0 |
+| Activity Compose | 1.13.0 |
+| Coroutines Android | 1.11.0 |
+| Kadb | 2.1.5 (its transitive spake2-java 1.1.1 is resolved via module-restricted JitPack) |
+| sherpa-onnx | [Official Android AAR 2.0.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4), SHA-256 pinned in testkit/build.gradle.kts. No speech weights bundled. |
+| JUnit Jupiter / Platform launcher | 5.14.4 / 1.14.4 |
 
 Use guide §5 plus navigation-compose. Obtain approval before introducing other libraries.
+Run .\gradlew.bat :testkit:dependencies for transitive dependency versions.
+
+The offline Test D model is the [third-party sherpa-onnx conversion of Oriserve Whisper-Hindi2Hinglish-Swift](https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx/tree/9721eb71eea141fae0982cfcdb9dd2e3d4953c4a/hi-hinglish-swift). Prepare-Whisper.ps1 pins the revision and SHA-256 hashes for its INT8 encoder, decoder and tokens (160,719,803 bytes). Model files stay outside Git and the APK.
