@@ -9,3 +9,11 @@ No real phone results. Engine, UPI-safe viability and speech defaults remain und
 - Test B rejected an idle device. With an emulator GSM call the accessibility path produced a 960,044-byte WAV. Peak 8/32768, 8.28% zeros, client silenced false. Automatic signal check passed despite very low amplitude. Voice intelligibility remains unverified. Always listen to the tracks.
 - Test D on a one-second constant non-speech WAV reported system error 13 (Hindi unavailable). Install the offline Hindi pack on the test phone and retest. An ADB-created model subfolder caused access errors. Pushing all three files into the app-created files directory resolved model loading. Sherpa returned four characters in 6,514 ms on this non-speech input. This was spurious output, not a recognition success. Check both engines on real speech.
 - Tests C, E, screen-off capture, actual track isolation, simultaneous recognition, JSON destination handling and real phone behaviour remain unverified. See TESTKIT.md for the procedure.
+
+## Phase 2 · Required Phase 5 regression
+
+Sherpa generated four characters from one second of constant non-speech audio. Signal amplitude alone does not establish speech. Phase 5 must gate decoding with Silero voice activity detection and test silence and non-speech noise (including the constant test fixture). Each must produce zero partial and final transcript lines. Include a spoken positive control. Keep this issue open until those tests pass.
+
+### Phase 2 build and UI checks
+
+The original Compose UI test dependency selected an Espresso version that called the unavailable InputManager.getInstance method on the Android 17 emulator. Constraining the existing test-only dependency to 3.7.0 resolved the runner failure. Compose BOM 2026.12.00 required SDK 37.1, so the app uses the test kit BOM compatible with installed SDK 37.0. Phone results remain pending.

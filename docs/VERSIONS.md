@@ -19,3 +19,9 @@ Use guide §5 plus navigation-compose. Obtain approval before introducing other 
 Run .\gradlew.bat :testkit:dependencies for transitive dependency versions.
 
 The offline Test D model is the [third-party sherpa-onnx conversion of Oriserve Whisper-Hindi2Hinglish-Swift](https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx/tree/9721eb71eea141fae0982cfcdb9dd2e3d4953c4a/hi-hinglish-swift). Prepare-Whisper.ps1 pins the revision and SHA-256 hashes for its INT8 encoder, decoder and tokens (160,719,803 bytes). Model files stay outside Git and the APK.
+
+## Phase 2 · Compose demo
+
+Only debug builds of the app are enabled. Package com.scamcallguard.demo version 0.2 (2). API 30–37, AGP 9.5.3, Gradle 9.8.2 and Kotlin 2.4.20 as above. The app uses the same Compose BOM 2026.02.01, Material 3 1.4.0, Activity Compose 1.13.0, coroutines 1.11.0 and JUnit 5.14.4 as the kit. The Compose UI test dependency uses that BOM and constrains its existing transitive Espresso core to 3.7.0 for Android 17. Navigation is a temporary screen stack with Compose AnimatedContent and Android back handling.
+
+Bundled assets from [Plus Jakarta Sans](https://github.com/google/fonts/tree/main/ofl/plusjakartasans), [Spline Sans Mono](https://github.com/google/fonts/tree/main/ofl/splinesansmono) and [Material Icons](https://github.com/google/material-design-icons/tree/master/font) are stored under app/src/debug/res/font. License texts are under app/src/debug/assets/licenses. No runtime font downloads.
