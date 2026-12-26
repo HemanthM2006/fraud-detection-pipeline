@@ -1,6 +1,6 @@
 # Phase 4 audio trial
 
-Use a spare Android 11+ phone and consenting adults only. No emergency calls, financial calls, real credentials or production banking transactions. Use harmless scripted conversation. No real-device results are recorded. The engine and speech defaults are undecided. These screens capture signal only. There is no speech recognition, risk verdict or protection against scams.
+Use a spare Android 11+ phone and consenting adults only. No emergency calls, financial calls, real credentials or production banking transactions. Use harmless scripted conversation. See [the original OnePlus trial](PHASE4_RESULTS.html). The engine and speech defaults are undecided. These screens capture signal only. There is no speech recognition, risk verdict or protection against scams.
 
 ## Installation
 
@@ -27,6 +27,10 @@ Use a spare Android 11+ phone and consenting adults only. No emergency calls, fi
 6. To undo, end calls, disable automatic capture, select UPI-safe, forget the pairing under Wireless debugging, revoke Usage access in Special app access and disable the accessibility service. If keeping the app installed and removing its secure settings grant, use an authorized USB debugging session with `adb shell pm revoke com.scamcallguard.demo android.permission.WRITE_SECURE_SETTINGS`. Finally turn off Wireless debugging, USB debugging and Developer options. Restore the original dialer as described in PHONE.md.
 
 ## Automatic trial and failure cases
+
+- For a volume comparison, repeat the same short microphone and speaker tests with Boost quiet audio off and on at the same distance and call volume. The optional compressor raises quiet samples by up to 4×, including background noise. Rate each voice independently.
+- Under Voice self-test, confirm each method for automatic use only after listening. A new test clears that method's confirmation. For both voices on the OnePlus, leave Your voice unconfirmed, confirm Speaker mode after a clear test, then enable Allow speaker fallback and Automatic audio capture. Expect the call to play aloud in a private room.
+- For screen-off and Wi-Fi-off trials, disable USB debugging and unplug first. Speak before, during and after a timed minute with the display off. Check the notification and Voice self-test for gaps. Blocked frames are omitted from WAVs. A shorter recording or missing speech during that minute is a failure even if audio resumes. Reconnect only after hanging up to collect evidence.
 
 - After verifying the signal tests, enable Automatic audio capture for eligible calls only. Order is Clean, Your voice, then Speaker only if explicitly enabled. No automatic choice is made before opt-in. Use the in-call Pause protection button to stop for the rest of that call. No analysis runs.
 - Check clean startup on Wi-Fi, no Wi-Fi fallback, helper failure, permission denial, accessibility disconnection and speaker opt-in. Note the exact status, direction and whether any channel is silent. Try one minute with the screen off. Try hold and a second call. Check that capture stops when another call appears, eligibility changes or the call ends.

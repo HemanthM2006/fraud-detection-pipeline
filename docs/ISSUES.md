@@ -33,3 +33,10 @@ The original Compose UI test dependency selected an Espresso version that called
 - A coroutine scope name collision cancelled the session observer after one eligible call. Renamed the shutdown path to stopCapture and repeated two consecutive calls. Pause stopped the first session and the second started a new session.
 - Android UI automation temporarily disconnected accessibility on this AVD. A single rebind can now resume after releasing the old recorder. Persistent disconnection fails visibly and requires a new signal test. Use adb screencap and service diagnostics instead of uiautomator dump during audio trials.
 - Safe-mode cleanup is attempted after failure, pause and end. If Android kills the process during debugging, the recovery marker is checked at the next launch. Verify the three switches manually. Always armed maintenance is process-bound and can be interrupted by Android or an untrusted network.
+
+## OnePlus A6010, Android 11 — Phase 4 retest pending
+
+- Screen off caused Android to silence the microphone and the old exception path immediately restored the earpiece. Keep the CPU awake during capture and retain the recorder and speaker route while the display is off. Report blocked frames, discard them and resume only when Android supplies audio again. A blocked manual test fails immediately. Three seconds of continued blocking while awake fails the engine. Android may still prohibit recording throughout sleep.
+- The near voice was faint in mixed and receiver clips. Added optional bounded compression. It cannot separate voices or recover missing speech. Check clarity and noise on the phone.
+- Clip I showed that a nonzero receiver signal could outrank speaker mode without audible caller speech. Automatic selection now requires individual listening confirmation and separate speaker consent. Earlier signal results alone cannot activate a method.
+- Clean capture failed to start source 3 on this device. Pairing does not guarantee downlink access. Keep the failure visible and use confirmed alternatives. UPI-safe cleanup and PhonePe opening were observed in the original trial only.

@@ -3,6 +3,9 @@ package kit
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.media.*
+import android.os.PowerManager
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import android.view.accessibility.AccessibilityEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -19,12 +22,14 @@ class VoiceService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
-    internal fun frames() = kotlinx.coroutines.flow.flow<ByteArray> {
+    internal fun frames(gate: MicGate) = kotlinx.coroutines.flow.flow<ByteArray> {
         withRecorders(listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION)) { records ->
             val frame = ByteArray(FRAME)
+            val power = getSystemService(PowerManager::class.java)
             while (current === this@VoiceService) {
-                check(!records.single().frame(frame, 0)) { "Android silenced the microphone" }
-                emit(frame)
+                currentCoroutineContext().ensureActive()
+                val blocked = records.single().frame(frame, 0)
+                if (gate.accept(blocked, !blocked || power.isInteractive)) emit(frame)
             }
             // A rebind releases the recorder before the engine checks the new service.
         }

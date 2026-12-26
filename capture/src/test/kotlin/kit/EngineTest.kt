@@ -6,6 +6,34 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class EngineTest {
+    @Test fun screenOffDropsBlockedFramesUntilRecovery() {
+        val changes = mutableListOf<Boolean>()
+        val gate = MicGate(false) { changes.add(it) }
+        repeat(3000) { assertFalse(gate.accept(true,false)) }
+        assertTrue(gate.accept(false,true))
+        assertEquals(3000L,gate.dropped)
+        assertEquals(listOf(true,false),changes)
+    }
+    @Test fun blockedTestsFailAndAwakeRecoveryIsBounded() {
+        assertThrows(IllegalStateException::class.java) { MicGate(true) {}.accept(true,false) }
+        val gate = MicGate(false) {}
+        repeat(149) { assertFalse(gate.accept(true,true)) }
+        assertThrows(IllegalStateException::class.java) { gate.accept(true,true) }
+    }
+    @Test fun compressionPreservesSilenceSignAndRange() {
+        val samples = ShortArray(65536) { (it - 32768).toShort() }
+        boostQuietAudio(samples)
+        assertEquals(0,samples[32768].toInt())
+        assertEquals(3,samples[32769].toInt())
+        assertEquals(-3,samples[32767].toInt())
+        assertTrue(samples.indices.drop(1).all { samples[it] >= samples[it-1] })
+    }
+    @Test fun fallbackRequiresConfirmationAndSpeakerConsent() {
+        assertFalse(automaticReady(EngineId.OWN_VOICE,true,false,true))
+        assertFalse(automaticReady(EngineId.SPEAKER,true,true,false))
+        assertFalse(automaticReady(EngineId.SPEAKER,false,true,true))
+        assertTrue(automaticReady(EngineId.SPEAKER,true,true,true))
+    }
     private val call = ProtectedCall("id",false) { true }
     private fun frame(track: Track, nonzero: Int) = AudioFrame(track,ShortArray(320) {
         if (it < nonzero) 1 else 0

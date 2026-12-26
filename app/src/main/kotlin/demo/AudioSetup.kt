@@ -96,6 +96,14 @@ import phone.*
     Panel {
         EngineId.entries.forEach { engine ->
             Line(engine.label,prefs[AudioKeys.result(engine)] ?: "Not tested",compact=true)
+            if (prefs[AudioKeys.result(engine)] == AudioKeys.PASS) {
+                val key = AudioKeys.confirmed(engine)
+                Line("Use " + engine.label + " automatically", when (engine) {
+                    EngineId.OWN_VOICE -> "Only your microphone. Leave off if you need the caller too."
+                    EngineId.SPEAKER -> "Confirm both voices are clear. Also allow speaker fallback below."
+                    EngineId.CLEAN -> "Confirm both tracks are clear."
+                },checked=prefs[key] == true) { update { it[key] = it[key] != true } }
+            }
         }
     }
     if (running) Label(progress)
@@ -104,7 +112,9 @@ import phone.*
     if (lines.isEmpty()) Action("Open keypad for test",true,"dialpad") { go(Page.Keypad) }
     val enabled = prefs[AudioKeys.enabled] == true
     Panel {
-        Line("Automatic audio capture","Off until you opt in. Uses passing methods in order on eligible calls. No scam detection.",
+        Line("Boost quiet audio","Up to 4× for microphone and speaker recordings. May amplify room noise. Call volume stays the same.",
+            checked=prefs[AudioKeys.boost] == true) { update { it[AudioKeys.boost] = it[AudioKeys.boost] != true } }
+        Line("Automatic audio capture","Uses confirmed methods in order on eligible calls. No scam detection.",
             checked=enabled) {
             update { it[AudioKeys.enabled] = !enabled }
             if (enabled) lines.firstOrNull { it.active }?.let { app.controller.pause(it.id) }

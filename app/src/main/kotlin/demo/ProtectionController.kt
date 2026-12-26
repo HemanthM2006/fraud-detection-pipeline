@@ -17,6 +17,8 @@ import kotlinx.coroutines.sync.withLock
 import phone.*
 
 object AudioKeys {
+    val boost = booleanPreferencesKey("boostQuiet")
+    fun confirmed(id: EngineId) = booleanPreferencesKey("heard_" + id.name)
     val enabled = booleanPreferencesKey("audioConsent")
     val speaker = booleanPreferencesKey("allowSpeakerFallback")
     val wav = booleanPreferencesKey("debugWav")
@@ -128,7 +130,8 @@ class ProtectionController(private val app: GuardApp) {
         val policy = app.scope.launch {
             app.settings.data.map {
                 listOf(it[Keys.enabled], it[Keys.hidden], it[Keys.unsaved], it[Keys.trusted], it[AudioKeys.speaker],
-                    it[AudioKeys.wav], it[AudioKeys.enabled])
+                    it[AudioKeys.wav], it[AudioKeys.enabled], it[AudioKeys.boost],
+                    EngineId.entries.map { id -> request?.test == null && it[AudioKeys.confirmed(id)] == true })
             }.distinctUntilChanged().drop(1).collect {
                 if (request?.id == id && owner.isActive) {
                     pause(id)
@@ -186,7 +189,11 @@ class ProtectionController(private val app: GuardApp) {
                 serial.withLock {
                     watchExclusions(next.id,currentCoroutineContext().job)
                     check(Session.eligibleNow(next.id)) { "Caller excluded or lookup unavailable" }
-                    withContext(Dispatchers.IO) { capture(next) }
+                    val lock = app.getSystemService(PowerManager::class.java)
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ScamCallGuard:Audio")
+                    lock.acquire()
+                    try { withContext(Dispatchers.IO) { capture(next) } }
+                    finally { lock.release() }
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -214,8 +221,13 @@ class ProtectionController(private val app: GuardApp) {
         check(test != null || next.speaker || p[AudioKeys.enabled] == true) { "Capture is off" }
         val forced = test ?: EngineId.SPEAKER.takeIf { next.speaker }
         val reasons = mutableListOf<String>()
-        fun ready(id: EngineId) = if (forced != null) forced == id else p[AudioKeys.result(id)] == AudioKeys.PASS
         val speaker = forced == EngineId.SPEAKER || p[AudioKeys.speaker] == true
+        fun ready(id: EngineId) = if (forced != null) forced == id else automaticReady(
+            id, p[AudioKeys.result(id)] == AudioKeys.PASS, p[AudioKeys.confirmed(id)] == true, speaker)
+        if (test != null) app.settings.edit {
+            it.remove(AudioKeys.confirmed(test))
+            it[AudioKeys.result(test)] = "Test incomplete"
+        }
         val bridge = app.bridge
         if (ready(EngineId.CLEAN)) {
             if (!bridge.paired) reasons += "Pair Clean capture first"
@@ -240,10 +252,16 @@ class ProtectionController(private val app: GuardApp) {
         val rebind = {
             report("Audio interrupted · Checking accessibility connection")
         }
+        val boost = p[AudioKeys.boost] == true
+        val gates = mutableMapOf<EngineId, MicGate>()
+        fun gate(id: EngineId) = MicGate(test != null) { blocked ->
+            if (Session.lines.value.candidate() == next.id) report(id.label + if (blocked)
+                " · Android paused microphone · Wake screen" else " · Microphone resumed after gap · No detection")
+        }.also { gates[id] = it }
         val selector = EngineSelector(listOf(
             CleanEngine(bridge) { ready(EngineId.CLEAN) && bridge.paired },
-            VoiceEngine(EngineId.OWN_VOICE,{ready(EngineId.OWN_VOICE)},rebind,route),
-            VoiceEngine(EngineId.SPEAKER,{ready(EngineId.SPEAKER)},rebind,route)))
+            VoiceEngine(EngineId.OWN_VOICE,{ready(EngineId.OWN_VOICE)},rebind,route,gate(EngineId.OWN_VOICE),boost),
+            VoiceEngine(EngineId.SPEAKER,{ready(EngineId.SPEAKER)},rebind,route,gate(EngineId.SPEAKER),boost)))
         val call = ProtectedCall(next.id,speaker) { Session.lines.value.candidate() == next.id }
         var success: EngineId? = null
         var previous = ""
@@ -253,6 +271,7 @@ class ProtectionController(private val app: GuardApp) {
                 previous = if (reasons.isEmpty()) "" else reasons.joinToString(" · ") + " → "
                 status.value = previous + engine.label + " · Speak now. Checking signal…"
             },failed = { failure ->
+                success = null
                 val message = failure.engine.label + ": " + failure.message
                 reasons += message
                 report(message)
@@ -271,11 +290,19 @@ class ProtectionController(private val app: GuardApp) {
                     status.value = engine.label + " · Audio resumed after interruption · No detection"
                 sink.write(engine,frame)
             }
-        } finally { sink.close() }
+        } finally {
+            sink.close()
+            val missedMs = gates.values.sumOf { it.dropped } * 20
+            if (missedMs > 0 && test == null) withContext(NonCancellable) {
+                val gap = "Android paused the microphone · $missedMs ms of audio missing"
+                Log.w("Guard",gap)
+                rememberFailure(gap)
+            }
+        }
         if (success != null && test != null) {
             app.settings.edit { it[AudioKeys.result(test)] = AudioKeys.PASS; it.remove(AudioKeys.last) }
         } else {
-            val message = reasons.joinToString(" · ").ifEmpty { "Run the voice self-test first" }
+            val message = reasons.joinToString(" · ").ifEmpty { "Test and confirm a method in Voice self-test" }
             if (test != null) app.settings.edit { it[AudioKeys.result(test)] = "Unavailable · $message" }
             report("Not protected · $message")
             rememberFailure(message)
@@ -286,6 +313,7 @@ class ProtectionController(private val app: GuardApp) {
 }
 
 class AudioService : Service() {
+    private var notices: Job? = null
     private var work: Job? = null
     private val controller get() = (application as GuardApp).controller
     override fun onBind(intent: Intent?) = null
@@ -297,13 +325,19 @@ class AudioService : Service() {
                 .setContentTitle("Call audio · No scam detection")
                 .setContentText("Tap to return to the call or pause capture.")
                 .setContentIntent(PendingIntent.getActivity(this,73,Session.screen(this),PendingIntent.FLAG_IMMUTABLE))
-                .setOngoing(true).build()
-            startForeground(73,note,ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or
+                .setOnlyAlertOnce(true).setOngoing(true)
+            startForeground(73,note.build(),ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             controller.attach(this,startId)
             work = controller.currentJob()
+            notices?.cancel()
+            notices = (application as GuardApp).scope.launch {
+                controller.status.collect { text ->
+                    if (controller.running.value) manager.notify(73,note.setContentText(text).build())
+                }
+            }
         } catch (e: Exception) { controller.unavailable(e); stopSelfResult(startId) }
         return START_NOT_STICKY
     }
-    override fun onDestroy() { work?.cancel(); super.onDestroy() }
+    override fun onDestroy() { notices?.cancel(); work?.cancel(); super.onDestroy() }
 }

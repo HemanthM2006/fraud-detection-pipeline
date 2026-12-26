@@ -97,8 +97,39 @@ internal fun ByteArray.audio(track: Track, index: Long): AudioFrame {
     return AudioFrame(track,pcm,index * 20)
 }
 
+class MicGate(private val testing: Boolean, private val changed: (Boolean) -> Unit) {
+    var dropped = 0L
+        private set
+    private var interrupted = false
+    private var awakeSamples = 0
+    fun accept(blocked: Boolean, interactive: Boolean): Boolean {
+        if (blocked != interrupted) {
+            interrupted = blocked
+            changed(blocked)
+        }
+        awakeSamples = if (blocked && interactive) awakeSamples + FRAME / 2 else 0
+        if (blocked) {
+            dropped++
+            check(!testing && awakeSamples < RATE * 3) { "Android silenced the microphone" }
+        }
+        return !blocked
+    }
+}
+
+// Soft compression with 4x small-signal gain, unity at full scale. Preserve exact zeros.
+internal fun boostQuietAudio(pcm: ShortArray) {
+    for (i in pcm.indices) {
+        val x = pcm[i].toInt()
+        pcm[i] = (x * 4L * 32768 / (32768 + 3 * kotlin.math.abs(x))).toShort()
+    }
+}
+
+fun automaticReady(id: EngineId, passed: Boolean, confirmed: Boolean, speakerAllowed: Boolean) =
+    passed && confirmed && (id != EngineId.SPEAKER || speakerAllowed)
+
 class VoiceEngine(override val id: EngineId, private val ready: () -> Boolean,
-                  private val rebind: () -> Unit, private val route: suspend (Boolean) -> Unit) : CaptureEngine {
+                  private val rebind: () -> Unit, private val route: suspend (Boolean) -> Unit,
+                  private val gate: MicGate, private val boost: Boolean) : CaptureEngine {
     init { require(id != EngineId.CLEAN) }
     private var switched = false
     override suspend fun isAvailable() = ready() && VoiceService.current != null
@@ -117,9 +148,11 @@ class VoiceEngine(override val id: EngineId, private val ready: () -> Boolean,
         var reconnecting = false
         while (true) {
             call.verify()
-            voice.frames().collect { bytes ->
+            voice.frames(gate).collect { bytes ->
                 call.verify()
-                emit(bytes.audio(track,index++))
+                val frame = bytes.audio(track,index++ + gate.dropped)
+                if (boost) boostQuietAudio(frame.pcm)
+                emit(frame)
             }
             check(!reconnecting) { "Accessibility repeatedly disconnected" }
             reconnecting = true
