@@ -1,0 +1,6 @@
+<resources>
+    <color name="ring_surface">#191D29</color>
+    <color name="ring_title">#F1F3FF</color>
+    <color name="ring_meta">#C4CBF8</color>
+    <color name="ring_avatar">#303B65</color>
+</resources>

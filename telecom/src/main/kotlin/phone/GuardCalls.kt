@@ -6,6 +6,8 @@ import android.content.*
 import android.os.*
 import android.telecom.*
 import android.util.Log
+import android.widget.RemoteViews
+import com.scamcallguard.telecom.R
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.util.UUID
@@ -175,9 +177,28 @@ class GuardCalls : InCallService() {
         if (line.ringing && Build.VERSION.SDK_INT >= 31) {
             val person = Person.Builder().setName(line.title).setImportant(true).build()
             builder.setStyle(Notification.CallStyle.forIncomingCall(person,end,intent("answer")))
+        } else if (line.ringing) {
+            // Android 11 has no CallStyle. SystemUI inflates this notification via RemoteViews.
+            val answer = intent("answer")
+            val initials = line.identity?.name.orEmpty().split(" ").filter { it.isNotBlank() }
+                .take(2).joinToString("") { it.take(1) }.uppercase().ifEmpty { "?" }
+            val caption = "Incoming call · " + line.sim
+            fun banner(compact: Boolean) = RemoteViews(packageName,R.layout.ring_banner).apply {
+                setTextViewText(R.id.ring_avatar,initials)
+                setTextViewText(R.id.ring_caller,line.title)
+                setTextViewText(R.id.ring_caption,caption)
+                if (compact) setViewVisibility(R.id.ring_actions,android.view.View.GONE)
+                else {
+                    setOnClickPendingIntent(R.id.ring_decline,end)
+                    setOnClickPendingIntent(R.id.ring_answer,answer)
+                }
+            }
+            builder.setContentText(caption)
+                .setCustomContentView(banner(true))
+                .setCustomHeadsUpContentView(banner(false))
+                .setCustomBigContentView(banner(false))
         } else {
-            builder.addAction(0, if (line.ringing) "Decline" else "End call",end)
-            if (line.ringing) builder.addAction(0,"Answer",intent("answer"))
+            builder.addAction(0,"End call",end)
         }
         notifications.notify(41,builder.build())
     }

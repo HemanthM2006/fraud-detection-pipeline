@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/ring_card"
+    android:paddingHorizontal="14dp" android:paddingVertical="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:minHeight="44dp">
+        <TextView android:id="@+id/ring_avatar" android:layout_width="42dp" android:layout_height="42dp"
+            android:background="@drawable/ring_avatar" android:gravity="center" android:textStyle="bold"
+            android:textSize="17sp" android:textColor="@color/ring_meta" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/ring_caller" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textSize="18sp" android:textStyle="bold"
+                android:textColor="@color/ring_title" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/ring_caption" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/ring_meta"
+                android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/ring_actions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/ring_decline" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="48dp" android:layout_marginEnd="5dp"
+            android:background="@drawable/ring_decline" android:drawableStart="@drawable/ring_hangup"
+            android:paddingStart="14dp" android:paddingEnd="10dp" android:gravity="center"
+            android:text="Decline" android:textSize="15sp" android:textStyle="bold"
+            android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:textColor="#FFFFFF"/>
+        <TextView android:id="@+id/ring_answer" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="48dp" android:layout_marginStart="5dp"
+            android:background="@drawable/ring_answer" android:drawableStart="@drawable/ring_pickup"
+            android:paddingStart="14dp" android:paddingEnd="10dp" android:gravity="center"
+            android:text="Answer" android:textSize="15sp" android:textStyle="bold"
+            android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:textColor="#FFFFFF"/>
+    </LinearLayout>
+</LinearLayout>

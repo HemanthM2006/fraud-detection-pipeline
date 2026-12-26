@@ -105,12 +105,9 @@ class CallActivity : ComponentActivity() {
             Label(line.identity?.decision?.label ?: "Checking caller…",color = sub,center = true)
             if (line.active && line.identity?.decision?.eligible == true && others.isEmpty()) AudioPanel(line.id)
             else Badge("Not protected · No listening or analysis",Risk.Paused)
-        } else {
-            NumberGrid { act(it) }
-            Action("Close keypad",true) { GuardCalls.dialpad.value = false }
         }
         if (error.isNotEmpty()) Label(error,color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.weight(1f))
+        if (!keypad || !line.active) Spacer(Modifier.weight(1f))
         if (line.ringing) {
             if (current != null) {
                 // During call waiting Telecom may revoke manual HOLD while still supporting automatic hold.
@@ -140,6 +137,7 @@ class CallActivity : ComponentActivity() {
                 }
                 Action("End call · " + other.title,true,"call_end") { Session.command(other.id,"end") }
             }
+            if (keypad && line.active) NumberGrid { act(it) }
             if (line.active || line.held) {
                 val mute = audio?.isMuted == true
                 val speaker = audio?.route == CallAudioState.ROUTE_SPEAKER
