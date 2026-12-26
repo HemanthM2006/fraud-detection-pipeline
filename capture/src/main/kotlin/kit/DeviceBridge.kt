@@ -149,7 +149,7 @@ class DeviceBridge(private val app: Context) : LocalBridge {
     override fun frames(call: ProtectedCall) = flow {
         val session = checkNotNull(helper)
         call.verify()
-        session.begin()
+        session.begin(mixed = call.mixedHelper)
         var index = 0L
         try {
             while (true) {
@@ -157,7 +157,11 @@ class DeviceBridge(private val app: Context) : LocalBridge {
                 call.verify()
                 val pair = mutableListOf<AudioFrame>()
                 session.read { i, data, muted ->
-                    val track = if (i == 0) Track.CALLER else Track.RECEIVER
+                    val track = when {
+                        call.mixedHelper -> Track.MIXED
+                        i == 0 -> Track.CALLER
+                        else -> Track.RECEIVER
+                    }
                     check(!muted) { "Android silenced $track" }
                     pair += data.audio(track,index)
                 }

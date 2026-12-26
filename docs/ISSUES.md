@@ -34,6 +34,12 @@ The original Compose UI test dependency selected an Espresso version that called
 - Android UI automation temporarily disconnected accessibility on this AVD. A single rebind can now resume after releasing the old recorder. Persistent disconnection fails visibly and requires a new signal test. Use adb screencap and service diagnostics instead of uiautomator dump during audio trials.
 - Safe-mode cleanup is attempted after failure, pause and end. If Android kills the process during debugging, the recovery marker is checked at the next launch. Verify the three switches manually. Always armed maintenance is process-bound and can be interrupted by Android or an untrusted network.
 
+## OnePlus screen-off retest · Clip O
+
+The capture service survived, but Android silenced microphone input for 69.18 seconds. Both voices were clear on either side of a noticeable jump. A CPU wake lock does not grant microphone access. See [Android 11 audio policy](https://android.googlesource.com/platform/frameworks/av/+/refs/heads/android11-release/services/audiopolicy/service/AudioPolicyService.cpp) and [audio input sharing](https://developer.android.com/media/platform/sharing-audio-input). The precise OEM decision remains unknown.
+
+The paired helper exposes the guide's alternative mixed VOICE_CALL source as a manual option. Its permission grant alone cannot establish device support. Speaker mode also offers a temporary dim, awake call window. This leaves the screen touchable and consumes power. Both paths need phone testing. No default changed.
+
 ## OnePlus A6010, Android 11 — Phase 4 retest pending
 
 - Screen off caused Android to silence the microphone and the old exception path immediately restored the earpiece. Keep the CPU awake during capture and retain the recorder and speaker route while the display is off. Report blocked frames, discard them and resume only when Android supplies audio again. A blocked manual test fails immediately. Three seconds of continued blocking while awake fails the engine. Android may still prohibit recording throughout sleep.

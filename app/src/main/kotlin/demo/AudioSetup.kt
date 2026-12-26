@@ -4,6 +4,8 @@ import android.Manifest.permission.*
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -94,6 +96,7 @@ import phone.*
     }
     SectionTitle("Signal results on this phone")
     Panel {
+        prefs[AudioKeys.mixedResult]?.let { Line("Mixed call audio · Manual only",it,compact=true) }
         EngineId.entries.forEach { engine ->
             Line(engine.label,prefs[AudioKeys.result(engine)] ?: "Not tested",compact=true)
             if (prefs[AudioKeys.result(engine)] == AudioKeys.PASS) {
@@ -143,7 +146,7 @@ import phone.*
     if (choose) AlertDialog(onDismissRequest={choose=false},
         title={Label("Test audio",20,bold=true)},
         text={
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Label("Get consent first. Both people should speak now. Speaker mode plays the call aloud. No detection.")
                 if (BuildConfig.DEBUG) Label("If debug WAV saving is on, audio is stored privately.",14,sub)
                 EngineId.entries.forEach { engine ->
@@ -155,6 +158,10 @@ import phone.*
                 Line("Use speaker for this call","Turn on speaker and capture mixed audio") {
                     choose = false
                     controller.start(Request(id,speaker=true))
+                }
+                Line("Mixed call audio","For this call only. Uses the paired helper and Wi-Fi. Both voices on one track if supported. May enable debugging.") {
+                    choose = false
+                    controller.start(Request(id,mixedHelper=true))
                 }
             }
         },confirmButton={TextButton({choose=false}) { Label("Cancel") }})

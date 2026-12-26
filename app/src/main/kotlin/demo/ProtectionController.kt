@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import phone.*
 
 object AudioKeys {
+    val mixedResult = stringPreferencesKey("manualMixedResult")
     val boost = booleanPreferencesKey("boostQuiet")
     fun confirmed(id: EngineId) = booleanPreferencesKey("heard_" + id.name)
     val enabled = booleanPreferencesKey("audioConsent")
@@ -85,10 +86,14 @@ private fun List<LineState>.candidate() = filterNot { it.finished }.singleOrNull
     it.active && it.identity?.decision?.eligible == true
 }?.id
 
-data class Request(val id: String, val test: EngineId? = null, val speaker: Boolean = false)
+data class Request(val id: String, val test: EngineId? = null, val speaker: Boolean = false,
+                   val mixedHelper: Boolean = false) {
+    init { require(!mixedHelper || (!speaker && test == null)) }
+}
 class ProtectionController(private val app: GuardApp) {
     val status = MutableStateFlow("Capture off · No scam detection")
     val running = MutableStateFlow(false)
+    val speakerSession = MutableStateFlow<String?>(null)
     private val paused = androidx.compose.runtime.mutableStateListOf<String>()
     private var request: Request? = null
     private var run: Job? = null
@@ -150,6 +155,7 @@ class ProtectionController(private val app: GuardApp) {
         Log.w("Guard",text)
     }
     private fun stopCapture() {
+        speakerSession.value = null
         request = null
         run?.cancel()
         running.value = false
@@ -202,6 +208,7 @@ class ProtectionController(private val app: GuardApp) {
                 withContext(NonCancellable) { rememberFailure(reason) }
             } finally {
                 if (request === next) {
+                    speakerSession.value = null
                     running.value = false
                     request = null
                 }
@@ -218,8 +225,11 @@ class ProtectionController(private val app: GuardApp) {
     private suspend fun capture(next: Request) {
         val p = app.settings.data.first()
         val test = next.test
-        check(test != null || next.speaker || p[AudioKeys.enabled] == true) { "Capture is off" }
-        val forced = test ?: EngineId.SPEAKER.takeIf { next.speaker }
+        val mixed = next.mixedHelper
+        check(mixed || test != null || next.speaker || p[AudioKeys.enabled] == true) { "Capture is off" }
+        val forced = if (mixed) EngineId.CLEAN else test ?: EngineId.SPEAKER.takeIf { next.speaker }
+        fun label(id: EngineId) = if (mixed) "Mixed call audio" else id.label
+        if (mixed) app.settings.edit { it[AudioKeys.mixedResult] = "Attempted · Check recording and any errors" }
         val reasons = mutableListOf<String>()
         val speaker = forced == EngineId.SPEAKER || p[AudioKeys.speaker] == true
         fun ready(id: EngineId) = if (forced != null) forced == id else automaticReady(
@@ -255,6 +265,12 @@ class ProtectionController(private val app: GuardApp) {
         val boost = p[AudioKeys.boost] == true
         val gates = mutableMapOf<EngineId, MicGate>()
         fun gate(id: EngineId) = MicGate(test != null) { blocked ->
+            if (BuildConfig.DEBUG) {
+                val state = ActivityManager.RunningAppProcessInfo()
+                ActivityManager.getMyMemoryState(state)
+                val interactive = app.getSystemService(PowerManager::class.java).isInteractive
+                Log.i("Guard","Mic blocked=$blocked interactive=$interactive importance=${state.importance}")
+            }
             if (Session.lines.value.candidate() == next.id) report(id.label + if (blocked)
                 " · Android paused microphone · Wake screen" else " · Microphone resumed after gap · No detection")
         }.also { gates[id] = it }
@@ -262,28 +278,36 @@ class ProtectionController(private val app: GuardApp) {
             CleanEngine(bridge) { ready(EngineId.CLEAN) && bridge.paired },
             VoiceEngine(EngineId.OWN_VOICE,{ready(EngineId.OWN_VOICE)},rebind,route,gate(EngineId.OWN_VOICE),boost),
             VoiceEngine(EngineId.SPEAKER,{ready(EngineId.SPEAKER)},rebind,route,gate(EngineId.SPEAKER),boost)))
-        val call = ProtectedCall(next.id,speaker) { Session.lines.value.candidate() == next.id }
+        val call = ProtectedCall(next.id,speaker,mixed) { Session.lines.value.candidate() == next.id }
         var success: EngineId? = null
         var previous = ""
         val sink = DebugTracks(app,BuildConfig.DEBUG && p[AudioKeys.wav] == true)
+        var firstMixedMs: Long? = null
+        var mixedFrames = 0L
         try {
             selector.collect(call,test != null,started = { engine ->
                 previous = if (reasons.isEmpty()) "" else reasons.joinToString(" · ") + " → "
-                status.value = previous + engine.label + " · Speak now. Checking signal…"
+                status.value = previous + label(engine) + " · Speak now. Checking signal…"
             },failed = { failure ->
                 success = null
-                val message = failure.engine.label + ": " + failure.message
+                val message = label(failure.engine) + ": " + failure.message
                 reasons += message
                 report(message)
                 app.settings.edit {
-                    it[AudioKeys.result(failure.engine)] = "Failed · " + failure.message
+                    it[if (mixed) AudioKeys.mixedResult else AudioKeys.result(failure.engine)] = "Failed · " + failure.message
                     it[AudioKeys.last] = message
                 }
             },signal = { engine ->
                 success = engine
-                status.value = previous + engine.label + " · " +
+                if (engine == EngineId.SPEAKER && test == null && call.stillEligible())
+                    speakerSession.value = next.id
+                status.value = previous + label(engine) + " · " +
                     if (test == null) "Audio active · No detection" else AudioKeys.PASS
             }) { engine,frame ->
+                if (mixed) {
+                    if (firstMixedMs == null) firstMixedMs = SystemClock.elapsedRealtime()
+                    mixedFrames++
+                }
                 if (engine == EngineId.SPEAKER && Session.audio.value?.route != CallAudioState.ROUTE_SPEAKER)
                     error("Speaker disconnected")
                 if (status.value.startsWith("Audio interrupted"))
@@ -292,6 +316,12 @@ class ProtectionController(private val app: GuardApp) {
             }
         } finally {
             sink.close()
+            if (mixed && success == EngineId.CLEAN) withContext(NonCancellable) {
+                val elapsed = SystemClock.elapsedRealtime() - checkNotNull(firstMixedMs)
+                val summary = "Received ${mixedFrames * 20} ms over $elapsed ms · Speech not verified"
+                Log.i("Guard","Mixed call audio · $summary")
+                app.settings.edit { it[AudioKeys.mixedResult] = summary }
+            }
             val missedMs = gates.values.sumOf { it.dropped } * 20
             if (missedMs > 0 && test == null) withContext(NonCancellable) {
                 val gap = "Android paused the microphone · $missedMs ms of audio missing"
@@ -303,6 +333,7 @@ class ProtectionController(private val app: GuardApp) {
             app.settings.edit { it[AudioKeys.result(test)] = AudioKeys.PASS; it.remove(AudioKeys.last) }
         } else {
             val message = reasons.joinToString(" · ").ifEmpty { "Test and confirm a method in Voice self-test" }
+            if (mixed) app.settings.edit { it[AudioKeys.mixedResult] = message }
             if (test != null) app.settings.edit { it[AudioKeys.result(test)] = "Unavailable · $message" }
             report("Not protected · $message")
             rememberFailure(message)

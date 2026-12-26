@@ -26,6 +26,13 @@ Use a spare Android 11+ phone and consenting adults only. No emergency calls, fi
 5. Optional Always armed keeps debugging on and reuses an authenticated idle helper while the process survives. It opens audio sources only for an eligible session. Banking apps may refuse to open. Return to UPI-safe after the call to disarm. Android may reclaim the process or require renewed network trust. A disconnected helper needs reconnection.
 6. To undo, end calls, disable automatic capture, select UPI-safe, forget the pairing under Wireless debugging, revoke Usage access in Special app access and disable the accessibility service. If keeping the app installed and removing its secure settings grant, use an authorized USB debugging session with `adb shell pm revoke com.scamcallguard.demo android.permission.WRITE_SECURE_SETTINGS`. Finally turn off Wireless debugging, USB debugging and Developer options. Restore the original dialer as described in PHONE.md.
 
+## True screen-off retest and separate screen-on fallback
+
+1. Use a previously paired phone on trusted Wi-Fi, UPI-safe mode and a consenting test partner. Leave automatic capture off. Enable debug WAV saving for this test. Turn USB debugging off and unplug before calling.
+2. On one eligible call, choose Test audio → Mixed call audio. This manual option asks the paired helper for VOICE_CALL instead of the two separate sources. It may enable debugging. It does not route to speaker, modify automatic selection or certify separate tracks. If it fails, record the error and end the call.
+3. If audio starts, speak in turns with the screen on, lock for at least a minute and continue speaking in turns, then wake and speak again. End the call. Check Developer options went off before reconnecting. Compare the CLEAN-MIXED WAV length with elapsed time and rate both voices in each interval. Signal alone cannot establish success.
+4. In a separate trial, choose Use speaker for this call and turn on Keep screen on and dim once audio is active. Leave the call visible. Do not press Power. The screen remains on and touchable. Pause or end to restore the window. Record this result separately.
+
 ## Automatic trial and failure cases
 
 - For a volume comparison, repeat the same short microphone and speaker tests with Boost quiet audio off and on at the same distance and call volume. The optional compressor raises quiet samples by up to 4×, including background noise. Rate each voice independently.

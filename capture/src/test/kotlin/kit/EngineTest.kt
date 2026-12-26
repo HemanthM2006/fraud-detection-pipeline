@@ -6,6 +6,16 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class EngineTest {
+    @Test fun mixedHelperHasAnIndependentTrackContract() {
+        val mixed = SilenceWatchdog(EngineId.CLEAN,true)
+        repeat(150) { mixed.accept(frame(Track.MIXED,320)) }
+        assertTrue(mixed.complete)
+        assertThrows(EngineFailed::class.java) {
+            SilenceWatchdog(EngineId.CLEAN).accept(frame(Track.MIXED,320))
+        }
+        val silent = SilenceWatchdog(EngineId.CLEAN,true)
+        assertThrows(EngineFailed::class.java) { repeat(150) { silent.accept(frame(Track.MIXED,0)) } }
+    }
     @Test fun screenOffDropsBlockedFramesUntilRecovery() {
         val changes = mutableListOf<Boolean>()
         val gate = MicGate(false) { changes.add(it) }

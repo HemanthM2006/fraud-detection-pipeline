@@ -4,6 +4,11 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class DemoTest {
+    @Test fun mixedCallMustBeAnIndependentRequest() {
+        assertFalse(Request("call").mixedHelper)
+        assertThrows(IllegalArgumentException::class.java) { Request("call",speaker=true,mixedHelper=true) }
+        assertThrows(IllegalArgumentException::class.java) { Request("call",test=kit.EngineId.CLEAN,mixedHelper=true) }
+    }
     private val d = Demo()
     @Test fun undecidedDefaults() {
         assertNull(d.audio)

@@ -63,6 +63,25 @@ class CallActivity : ComponentActivity() {
     val audio by Session.audio.collectAsState()
     val error by Session.error.collectAsState()
     val keypad by GuardCalls.dialpad.collectAsState()
+    val controller = (context.applicationContext as GuardApp).controller
+    val speakerId by controller.speakerSession.collectAsState()
+    val speakerActive = speakerId == line.id && line.active && others.isEmpty() &&
+        audio?.route == CallAudioState.ROUTE_SPEAKER && line.identity?.decision?.eligible == true
+    var dim by remember(speakerActive) { mutableStateOf(false) }
+    if (speakerActive && dim) {
+        val window = (context as CallActivity).window
+        val view = LocalView.current
+        DisposableEffect(window,view) {
+            val prior = window.attributes.screenBrightness
+            val priorKeep = view.keepScreenOn
+            view.keepScreenOn = true
+            window.attributes = window.attributes.apply { screenBrightness = 0.08f }
+            onDispose {
+                view.keepScreenOn = priorKeep
+                window.attributes = window.attributes.apply { screenBrightness = prior }
+            }
+        }
+    }
     val wait by GuardCalls.waitForDigits.collectAsState()
     val red = if (dark.current) Color(0xfff2b8b5) else Color(0xffb3261e)
     val onRed = if (dark.current) Color(0xff601410) else Color.White
@@ -105,6 +124,9 @@ class CallActivity : ComponentActivity() {
             Label(line.identity?.decision?.label ?: "Checking caller…",color = sub,center = true)
             if (line.active && line.identity?.decision?.eligible == true && others.isEmpty()) AudioPanel(line.id)
             else Badge("Not protected · No listening or analysis",Risk.Paused)
+            if (speakerActive) {
+                Line("Keep screen on and dim","Locking may interrupt audio. Keep this screen visible.",checked=dim) { dim = !dim }
+            }
         }
         if (error.isNotEmpty()) Label(error,color = MaterialTheme.colorScheme.error)
         if (!keypad || !line.active) Spacer(Modifier.weight(1f))

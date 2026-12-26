@@ -10,7 +10,8 @@ enum class EngineId(val label: String) {
 }
 enum class Track { CALLER, RECEIVER, MIXED }
 data class AudioFrame(val track: Track, val pcm: ShortArray, val tMs: Long)
-data class ProtectedCall(val id: String, val speakerRequested: Boolean, val stillEligible: () -> Boolean) {
+data class ProtectedCall(val id: String, val speakerRequested: Boolean,
+                         val mixedHelper: Boolean = false, val stillEligible: () -> Boolean) {
     fun verify() { if (!stillEligible()) throw CancellationException("Call no longer eligible") }
 }
 interface CaptureEngine {
@@ -22,9 +23,9 @@ interface CaptureEngine {
 
 class EngineFailed(val engine: EngineId, message: String) : Exception(message)
 
-class SilenceWatchdog(private val engine: EngineId) {
+class SilenceWatchdog(private val engine: EngineId, mixedHelper: Boolean = false) {
     private val expected = when (engine) {
-        EngineId.CLEAN -> setOf(Track.CALLER,Track.RECEIVER)
+        EngineId.CLEAN -> if (mixedHelper) setOf(Track.MIXED) else setOf(Track.CALLER,Track.RECEIVER)
         EngineId.OWN_VOICE -> setOf(Track.RECEIVER)
         EngineId.SPEAKER -> setOf(Track.MIXED)
     }
@@ -61,7 +62,7 @@ class EngineSelector(engines: List<CaptureEngine>) {
             call.verify()
             val engine = select(call,tried) ?: return
             tried += engine.id
-            val watchdog = SilenceWatchdog(engine.id)
+            val watchdog = SilenceWatchdog(engine.id,call.mixedHelper)
             var passed = false
             var failure: EngineFailed? = null
             try {
