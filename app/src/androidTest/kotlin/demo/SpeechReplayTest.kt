@@ -25,12 +25,19 @@ class SpeechReplayTest {
         val args = InstrumentationRegistry.getArguments()
         val alias = args.getString("pilot")
         Assume.assumeTrue(alias != null)
-        require(alias in listOf("AB1","AB2","CD1","CD2"))
-        val split = if (alias!!.startsWith("AB")) "tune" else "heldout"
+        val take = PilotTake.valueOf(requireNotNull(alias))
+        val split = take.split
+        take.checkAccess(split,args.getString("frozen") == "true")
         val name = requireNotNull(args.getString("fixture"))
         require(name.matches(Regex("[0-9]+-SPEAKER-MIXED[.]wav")))
         val inst = InstrumentationRegistry.getInstrumentation()
         val dir = File(inst.targetContext.filesDir,"audio-tests")
+        val marker = File(dir,"$name.pilot")
+        require(!marker.exists() || marker.readText() == take.name) { "Recording already assigned to another take" }
+        require(listOf("tune","heldout").none {
+            File(dir,"$name.$it.tsv").exists() || File(dir,"$name.$it.tsv.draft").exists()
+        }) { "Recording already annotated" }
+        if (marker.createNewFile()) marker.writeText(take.name)
         val reference = inst.context.assets.open("pilot.tsv").bufferedReader().use { it.readLines() }
         require(reference.size == 16)
         val pcm = ByteBuffer.wrap(decodeWave(File(dir,name).readBytes()))
@@ -39,7 +46,7 @@ class SpeechReplayTest {
         val file = File(dir,"$name.$split.tsv.draft")
         check(file.createNewFile()) { "Draft already exists" }
         file.writeText(draft.joinToString("\n",postfix="\n"))
-        report("Pilot $alias split=$split draft rows=${draft.size}. Check timing before scoring.")
+        report("Pilot $alias first=${take.firstReader} split=$split draft rows=${draft.size}. Check timing before scoring.")
         // Display only timing ranges, never reference words or transcript text.
         report(draft.mapIndexed { i, row ->
             val (start, end) = row.split('\t')
@@ -74,6 +81,10 @@ class SpeechReplayTest {
         val args = InstrumentationRegistry.getArguments()
         val split = args.getString("score")
         require(split == null || split == "tune" || split == "heldout")
+        val marker = File(dir,"audio-tests/$name.pilot")
+        val take = if (marker.exists()) PilotTake.valueOf(marker.readText()) else null
+        require(split == null || take != null) { "Missing pilot assignment" }
+        take?.checkAccess(split,args.getString("frozen") == "true")
         val mode = args.getString("mode") ?: "standard"
         require(mode == "standard" || mode == "fast")
         val assigned = listOf("tune","heldout").filter { File(dir,"audio-tests/$name.$it.tsv").exists() }
@@ -134,7 +145,7 @@ class SpeechReplayTest {
             if (labels == null) check(count > 0) { "No speech detected on positive control" }
             else {
                 val score = ReplayScore.report(labels,(pcm.limit()*1000L + RATE-1)/RATE,results,live)
-                report("split=$split mode=$mode $score")
+                report("pilot=$take split=$split mode=$mode $score")
                 if (count == 0) report("No speech detected. Check scored drops and audio.")
             }
         }
