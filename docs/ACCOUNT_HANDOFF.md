@@ -1,5 +1,7 @@
 # Scam Call Guard | Account handoff · 27 December 2026
 
+**Later Phase 6 checkpoint.** The 0.6.1 live retest screenshots have been scored in DETECTION.md and SPEECH.md. Version 0.6.2 debug passed the emulator comparison. OnePlus update and phone test pending. Follow SPEECH.md before using the older resume instructions below.
+
 ## Paste into the next chat
 
 > Open the existing C:\WorkSpace\scam-call-guard-android workspace on android-app. Read AGENTS.md, docs/ACCOUNT_HANDOFF.md, AGENT_HANDOFF.md, BUILD_GUIDE.md, AGENT_PROMPTS.md, AUDIT.md, ISSUES.md, PHASE4_RESULTS.html, PHASE5_RESULTS.html, SPEECH.md, CAPTURE.md and DETECTION.md under docs. Check git status -sb and git log before changes. Preserve all work including the untracked nested fraud-detection-pipeline/ checkout. Phase 6 is authorized. Focus on speech accuracy first. The OnePlus 6T owner confirmed setup for the 0.6.1 caller-only comparison. Ask whether results are ready before requesting another call. Group settings by menu path, give one test at a time and wait. Commit meaningful changes locally. No push, PR or Phase 7.

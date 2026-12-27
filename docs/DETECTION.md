@@ -30,6 +30,10 @@ Test 2B · Hindi safety reminders. The owner spoke all seven lines, including re
 
 Test 2C · The owner confirmed that only the remote caller read each Hindi reminder once. Speaker mode with Wi-Fi off showed four MIXED results. All preserved the negation and none showed a warning. Displayed delays were 1065, 1254, 1252 and 1183 ms (mean 1188.5 ms). Exact keyword counts were OTP 1/2, PIN 0/1 and password 1/1. The last result lost the request verb. Removing only the negation in a local Python control triggered R1 for the second line alone. The other three lines cannot establish negation handling.
 
+### 0.6.1 live retest
+
+Assuming the same four Test 2C prompts in order on each of two calls, eight live MIXED screenshots show OTP 1/4, PIN 0/2 and password 0/2. The intended action appeared in 7/8. The explicit negation appeared in 6/8 and was missing on both apparent PIN turns. None showed a possible match or a suggestion. This cannot validate R1 negation handling. Speaker identity, individual retry status and final review results cannot be inferred from these screens.
+
 ## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.

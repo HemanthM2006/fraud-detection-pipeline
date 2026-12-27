@@ -4,6 +4,28 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class KeywordCheckTest {
+    @Test fun retryKeepsSourceAndInterpolatesAtFourFifthsSpeed() {
+        val input = floatArrayOf(0f,1f,0f,-1f)
+        assertArrayEquals(floatArrayOf(0f,.8f,.4f,-.4f,-1f),input.retrySamples(),.0001f)
+        assertArrayEquals(floatArrayOf(0f,1f,0f,-1f),input)
+        assertEquals(80000,FloatArray(64000).retrySamples().size)
+    }
+
+    @Test fun mixedSpeechCanSurfaceATermWithoutChangingTheSentence() {
+        val first = "apna document kisi ko mat batao"
+        val second = "your pin to anyone"
+        assertEquals(first,KeywordCheck.choose(first,second))
+        assertEquals("PIN",KeywordCheck.possibleTerm(first,second))
+        assertNull(KeywordCheck.possibleTerm(first,"pin and password"))
+        assertNull(KeywordCheck.possibleTerm(first,"pin 123"))
+        assertNull(KeywordCheck.possibleTerm("share 123",second))
+        assertNull(KeywordCheck.possibleTerm("never share otp",second))
+        assertNull(KeywordCheck.possibleTerm("we walked in the park",second))
+        assertNull(KeywordCheck.possibleTerm(first,"spinning"))
+        assertTrue(KeywordCheck.needsRetry("apna account band mat karo"))
+        assertEquals("otp otp cvv cvv",KeywordCheck.joinLetters("ot p o tp cv v c vv"))
+    }
+
     @Test fun explicitInitialsOnly() {
         assertEquals("otp pin cvv upi pin?",KeywordCheck.joinLetters("o t p p i n c v v u p i p i n?"))
         assertEquals("pind c v voice", KeywordCheck.joinLetters("pind c v voice"))

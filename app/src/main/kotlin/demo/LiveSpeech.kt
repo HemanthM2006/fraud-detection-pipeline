@@ -17,7 +17,8 @@ internal fun GuardApp.lockedForSpeech() =
 
 internal interface ReviewSink {
     val checkKeywords: Boolean
-    fun add(line: TranscriptLine, delay: Long, suggestion: String? = null, retried: Boolean = false)
+    fun add(line: TranscriptLine, delay: Long, suggestion: String? = null, retried: Boolean = false,
+            possibleTerm: String? = null)
     fun gap()
     fun finish()
 }
@@ -137,10 +138,12 @@ internal class LiveSpeech(
                                     val visible = !finishing && eligible() && !app.lockedForSpeech()
                                     if (!visible && review == null) return@collect
                                     Log.i("GuardSpeech","track=${line.speaker} startMs=${line.startMs} endMs=${line.endMs} final=${line.isFinal} delayMs=$delayMs")
-                                    review?.add(line,delayMs,result.checkedText,result.retried)
+                                    review?.add(line,delayMs,result.checkedText,result.retried,result.possibleTerm)
                                     if (!visible) return@collect
                                     val tag = if (line.isFinal) "" else " · partial"
-                                    val display = result.checkedText?.let { "Suggested · $it" } ?: line.text
+                                    val display = result.checkedText?.let { "Suggested · $it" }
+                                        ?: result.possibleTerm?.let { "Possible $it · ${line.text}" }
+                                        ?: line.text
                                     ui.value = listOf("${line.speaker}$tag · $delayMs ms\n$display")
                                 }
                             }

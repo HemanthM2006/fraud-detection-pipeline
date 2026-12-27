@@ -152,7 +152,15 @@ internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
 }
 
 data class SpeechResult(val original: TranscriptLine, val checkedText: String? = null,
-                        val retried: Boolean = false)
+                        val retried: Boolean = false, val possibleTerm: String? = null)
+
+// Stretch only a private copy of an already accepted short utterance to 0.8x.
+// Never alter the VAD input, the original timestamps or the first two decodes.
+internal fun FloatArray.retrySamples(): FloatArray = FloatArray(size * 5 / 4) { index ->
+    val left = index * 4 / 5
+    val fraction = (index * 4 % 5) / 5f
+    this[left] * (1f - fraction) + this[minOf(left + 1,lastIndex)] * fraction
+}
 
 class SherpaTranscriber(private val dir: File) : Transcriber {
     private fun decode(engine: OfflineRecognizer, samples: FloatArray, english: Boolean): String {
@@ -190,13 +198,23 @@ class SherpaTranscriber(private val dir: File) : Transcriber {
                 }
                 val first = KeywordCheck.joinLetters(raw)
                 val retry = part.samples.size <= 5 * RATE && KeywordCheck.needsRetry(first)
+                var term: String? = null
                 val text = if (retry) {
                     currentCoroutineContext().ensureActive()
                     val second = KeywordCheck.joinLetters(decode(engine,part.samples,true))
-                    KeywordCheck.choose(first,second)
+                    val suggestion = KeywordCheck.choose(first,second)
+                    if (suggestion == raw && KeywordCheck.canSuggestTerm(first)) {
+                        term = KeywordCheck.possibleTerm(first,second)
+                        if (term == null && part.samples.size <= 4 * RATE && second.none(Char::isDigit)) {
+                            currentCoroutineContext().ensureActive()
+                            val slower = KeywordCheck.joinLetters(decode(engine,part.samples.retrySamples(),true))
+                            term = KeywordCheck.possibleTerm(first,slower)
+                        }
+                    }
+                    suggestion
                 } else first
                 currentCoroutineContext().ensureActive()
-                emit(SpeechResult(original,text.takeIf { it != raw },retry))
+                emit(SpeechResult(original,text.takeIf { it != raw },retry,term))
             }
         } finally { engine.release() }
     }.flowOn(Dispatchers.Default)

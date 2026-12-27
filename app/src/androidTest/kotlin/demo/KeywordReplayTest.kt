@@ -44,29 +44,36 @@ class KeywordReplayTest {
         val seen = mutableSetOf<Int>()
         val raw = mutableSetOf<Int>()
         val checked = mutableSetOf<Int>()
-        var retries = 0
+        val hints = mutableSetOf<Int>()
+        val retries = mutableSetOf<Int>()
         runBlocking {
             decoder.recognize(frames,true).collect { result ->
                 assertTrue("Non-speech output",result.original.startMs >= 40000)
                 val i = ((result.original.startMs - 40000)/10000).toInt()
                 seen += i
-                if (result.retried) retries++
+                if (result.retried) retries += i
                 val keyword = expected[i%10]
                 val original = result.original.text
                 val candidate = result.checkedText ?: original
                 if (keyword == null) {
+                    assertNull(result.possibleTerm)
                     assertNull(result.checkedText)
                     assertFalse(Regex("""\b(otp|pin|password|cvv|upi)\b""").containsMatchIn(candidate))
                 } else {
+                    result.possibleTerm?.let {
+                        assertEquals(keyword.substringAfterLast(' '),it.lowercase())
+                        hints += i
+                    }
                     val pattern = Regex("""\b$keyword\b""")
                     if (pattern.containsMatchIn(original)) raw += i
                     if (pattern.containsMatchIn(candidate)) checked += i
                 }
             }
         }
-        Log.i("KeywordTrial","samples=${seen.size} retries=$retries baseline=$raw checked=$checked")
+        Log.i("KeywordTrial","samples=${seen.size} retries=$retries baseline=$raw checked=$checked hints=$hints")
         assertEquals(20,seen.size)
         assertTrue(checked.containsAll(raw))
         assertTrue(checked.size > raw.size)
+        assertTrue((hints - checked).isNotEmpty())
     }
 }

@@ -1,5 +1,17 @@
 # Phase 5 speech trial
 
+## Phase 6 · 0.6.2 debug (needs phone test)
+
+Keep the 0.6.1 settings below. This build also joins partially spaced OTP and CVV and retries phrases with two context cues even when the verb was lost. The normal English retry still has to agree on surrounding words to suggest a sentence. If there is no correction, a single explicit credential from the English pass can appear separately as “Possible”. An unresolved phrase of up to four seconds can receive one more English pass on a 0.8× copy. This changes pitch and duration and can increase latency. No additional audio is stored. A possible term says nothing about the speaker, verb or negation. Rules still use only the original.
+
+On the same synthetic tuning set, the original got 9/16 exact targets, sentence suggestions brought that to 10/16 including one password, and one additional OTP appeared only as a possible term. No additional PIN or CVV. Four ordinary controls produced no suggestions or hints and three noise controls returned no lines. Replacing the normal retry with the slower one lost the password correction. The combined version preserves it. These samples are not independent validation.
+
+Phone checks, one at a time. First verify version and offline model after an in-place update. Next compare matched Hindi, English and mixed reminders from one consenting caller, then ordinary speech separately. Count exact words, sentence suggestions and possible terms separately. Check negation, delay, unexpected matches, clipping and call controls. Keep WAV saving off. Clear private review and restore temporary switches after testing.
+
+### 0.6.1 OnePlus follow-up
+
+Two sets of four live screenshots showed one exact target in eight assumed Test 2C turns. Displayed delays were 2117, 1433, 2365, 2253 and 1937, 1169, 1702, 2202 ms (mean 1897 ms). The earlier four-turn mean was 1188.5 ms. These are different calls, so the difference cannot be attributed solely to retries. The owner reported good conversational Hindi separately. Hindi–English switching is a plausible issue, but both apparent PIN lines also lost the Hindi negation. Check matched Hindi, English and mixed prompts before drawing conclusions. See DETECTION.md for aggregate counts.
+
 ## Phase 6 · Financial vocabulary trial (0.6.1 debug)
 
 In Settings → Speech engine choose Offline model, enable After-call review · Debug, then Check financial terms · Debug. Both switches start off. Turning off review clears both. Use a private, consented trial only. Keep WAV saving off. Follow the OnePlus capture precautions below.

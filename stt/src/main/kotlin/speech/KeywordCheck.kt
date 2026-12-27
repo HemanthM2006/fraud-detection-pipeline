@@ -2,7 +2,8 @@ package speech
 
 // Compare two real decodes of the same speech. No phonetic replacement table.
 internal object KeywordCheck {
-    private val letters = Regex("""\b(?:o t p|p i n|c v v|u p i)\b""")
+    private val letters = Regex("""\b(?:o ?t ?p|p i n|c ?v ?v|u p i)\b""")
+    private val context = Regex("""\b(?:apna|apni|kisi|mat|mut|kabhi|batao|karo|never|share|your)\b""")
     private val credential = Regex("""\b(?:otp|pin|cvv|password|passcode|mpin)\b""")
     private val action = Regex("""\b(?:share|tell|give|send|provide|batao|batana|bataana|bataiye|bhejo|bolo)\b""")
     private val negative = Regex("""\b(?:never|not|dont|no|nobody|mat|nahi|nahin|na|kabhi|bina)\b""")
@@ -11,10 +12,21 @@ internal object KeywordCheck {
 
     fun joinLetters(text: String) = letters.replace(text) { it.value.replace(" ", "") }
 
+    // English decoding may lose Hindi words. Never splice its sentence into the
+    // original when contexts disagree. Report only a single explicit term.
+    fun canSuggestTerm(first: String) = !credential.containsMatchIn(first) &&
+        first.none(Char::isDigit) && needsRetry(first)
+
+    fun possibleTerm(first: String, second: String): String? {
+        if (!canSuggestTerm(first) || second.any(Char::isDigit)) return null
+        val term = credential.findAll(second).singleOrNull()?.value ?: return null
+        return term.uppercase()
+    }
+
     fun needsRetry(text: String): Boolean {
         val hasCredential = credential.containsMatchIn(text)
         val hasAction = action.containsMatchIn(text)
-        return (hasAction && !hasCredential) ||
+        return (!hasCredential && (hasAction || context.findAll(text).take(2).count() == 2)) ||
             (hasCredential && !hasAction && negative.containsMatchIn(text))
     }
 

@@ -46,10 +46,12 @@ class GuardScreenTest {
             val line = speech.TranscriptLine(kit.Track.MIXED,"fixture",0,500,false)
             review.add(line,50)
             review.add(line.copy(isFinal=true),80,"candidate",true)
+            review.add(line.copy(isFinal=true,text="another fixture"),90,null,true,"OTP")
             review.finish()
-            ui.onNodeWithText("Review last call · 1 line").performClick()
+            ui.onNodeWithText("Review last call · 2 lines").performClick()
             ui.onNodeWithText("fixture").assertIsDisplayed()
             ui.onNodeWithText("Suggested · candidate").assertIsDisplayed()
+            ui.onNodeWithText("Possible OTP · English retry only").assertIsDisplayed()
             ui.onNodeWithText("Clear").performClick()
             ui.runOnIdle { assertNull(CallReview.latest.value) }
             CallReview.start("old")
