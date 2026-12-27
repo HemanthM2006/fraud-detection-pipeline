@@ -24,6 +24,8 @@ The in-place update launched with the default dialer role, contacts and micropho
 
 Test 1 passed for one benign call using the Phase 5 worksheet. The owner saw all four sentences, “Rules only” and “Speaker unknown”, reported no unexpected warnings and rated speed acceptable. Timing and word accuracy were not measured. This checks the mixed display and one negative example. Positive matches, caller attribution and DigitGuard remain untested on this phone.
 
+Test 2 passed the no-warning check for four safety reminders in Speaker mode. All four negations were visible. The displayed recognition delays were 1087, 944, 916 and 809 ms (mean 939 ms). The owner rated all four lines correct. In the third live result, the acronym differed from the intended OTP token. That line alone cannot verify Hindi negation handling because the rule may have lacked a matching keyword.
+
 ## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.
