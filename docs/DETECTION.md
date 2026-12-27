@@ -28,6 +28,8 @@ Test 2 passed the no-warning check for four safety reminders in Speaker mode. Al
 
 Test 2B · Hindi safety reminders. The owner spoke all seven lines, including retries. The remote voice was not tested. Speaker identity comes from the owner, since the app used MIXED audio. All seven displayed results preserved the negation and showed no possible match. Mean displayed delay was 1198 ms (879–1413 ms). Two OTP results and one password result retained the keyword and verb. One apparent OTP attempt and three apparent PIN attempts lacked the intended keyword. These counts are based on live screenshots. Python matched each of the four scripted controls after removing the negation and none with it present. The phone evidence supports negation handling for OTP and password. PIN remains inconclusive.
 
+Test 2C · The owner confirmed that only the remote caller read each Hindi reminder once. Speaker mode with Wi-Fi off showed four MIXED results. All preserved the negation and none showed a warning. Displayed delays were 1065, 1254, 1252 and 1183 ms (mean 1188.5 ms). Exact keyword counts were OTP 1/2, PIN 0/1 and password 1/1. The last result lost the request verb. Removing only the negation in a local Python control triggered R1 for the second line alone. The other three lines cannot establish negation handling.
+
 ## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.

@@ -2,6 +2,8 @@
 
 ## Phase 6 · Rules-only trial
 
+- Test 2C reproduced OTP and PIN substitutions with the owner silent. Both readers experienced errors, so the owner's low microphone level alone cannot explain them. The mixed stream and different retry counts prevent a controlled comparison of voice quality. The cause remains open. Avoid broad substitutions that could change unrelated Hindi words.
+
 - Test 2B used only the owner's voice. The owner confirmed repeated PIN recognition trouble. None of the three apparent PIN attempts displayed the exact token. OTP recognition also varied. Check the remote voice separately using the same reminder. Missing keywords can prevent R1 from matching independently of negation. No replacement table added.
 
 - Test 2 preserved the Hindi negation but substituted the OTP keyword in both live and final review. Python R1 also did not match the observed verb spelling in a non-negated control with the correct acronym. A supported verb matched with OTP but failed with the substituted keyword. Retest with a supported verb and check both tokens. No speculative word mappings added.
