@@ -52,10 +52,52 @@ internal data class Utterance(val track: Track, val start: Long, val samples: Fl
     val end get() = start + samples.size * 1000L / RATE
 }
 
+// Keep the real PCM already consumed by Silero while it was deciding whether speech
+// had ended. No extra wait, and no context crosses a gap or a previous utterance.
+internal class SpeechContext(private val padding: Int) {
+    private val ring = FloatArray(RATE * 8 + padding * 3)
+    private var written = 0L
+    private var consumed = 0L
+    fun clear() { written = 0; consumed = 0 }
+    fun push(samples: FloatArray, length: Int = samples.size) {
+        for (i in 0 until length) {
+            ring[(written % ring.size).toInt()] = samples[i]
+            written++
+        }
+    }
+    fun extend(start: Long, speech: FloatArray): Pair<Long,FloatArray> {
+        val end = start + speech.size
+        val from = maxOf(0L,consumed,start - padding,written - ring.size)
+        val until = minOf(written,end + padding)
+        consumed = until
+        if (from >= until || from > start) return start to speech
+        return from to FloatArray((until - from).toInt()) { ring[((from + it) % ring.size).toInt()] }
+    }
+}
+
+internal fun splitSpeech(samples: FloatArray): Sequence<Pair<Int,FloatArray>> = sequence {
+    // Avoid orphaning a final syllable in a tiny second decode.
+    val limit = RATE * 8
+    val count = (samples.size + limit - 1) / limit
+    for (i in 0 until count) {
+        val from = i * samples.size / count
+        val end = (i + 1) * samples.size / count
+        yield(from to if (count == 1) samples else samples.copyOfRange(from,end))
+    }
+}
+
+internal fun FloatArray.levelForWhisper() {
+    // Only after the VAD accepted speech. The raw recording and VAD input stay unchanged.
+    val peak = maxOfOrNull { kotlin.math.abs(it) } ?: return
+    if (peak > 0f) for (i in indices) this[i] /= peak
+}
+
 internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
     val config = SileroVadModelConfig(model = File(dir,"silero_vad.onnx").path, maxSpeechDuration = 8f)
     val vad = Vad(null,VadModelConfig(sileroVadModelConfig = config, sampleRate = RATE))
     val window = FloatArray(config.windowSize)
+    val context = SpeechContext((config.minSilenceDuration * RATE).toInt())
+    var activeSamples = 0
     var used = 0
     var origin = 0L
     var next = -1L
@@ -64,11 +106,10 @@ internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
         while (!vad.empty()) {
             val segment = vad.front()
             vad.pop()
-            val pcm = segment.samples
-            for (i in pcm.indices step RATE * 8) {
-                val part = pcm.copyOfRange(i,minOf(i + RATE * 8,pcm.size))
+            val (offset,pcm) = context.extend(segment.start,segment.samples)
+            for ((i,part) in splitSpeech(pcm)) {
                 if (part.any { it != 0f }) emit(Utterance(checkNotNull(track),
-                    origin + (segment.start + i) * 1000 / RATE,part))
+                    origin + (offset + i) * 1000 / RATE,part))
             }
         }
     }
@@ -79,6 +120,8 @@ internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
             check(track == frame.track) { "Use one transcriber per track" }
             if (frame.tMs != next) {
                 if (next >= 0) vad.reset()
+                context.clear()
+                activeSamples = 0
                 used = 0
                 origin = frame.tMs
             }
@@ -86,13 +129,20 @@ internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
             for (x in frame.pcm) {
                 window[used++] = x / 32768f
                 if (used == window.size) {
+                    context.push(window)
                     vad.acceptWaveform(window)
+                    activeSamples = if (vad.isSpeechDetected()) activeSamples + used else 0
+                    if (activeSamples >= 8 * RATE) {
+                        vad.flush()
+                        activeSamples = 0
+                    }
                     used = 0
                     drain()
                 }
             }
         }
         if (used > 0) {
+            context.push(window,used)
             window.fill(0f,used)
             vad.acceptWaveform(window)
         }
@@ -108,22 +158,22 @@ class SherpaTranscriber(private val dir: File) : Transcriber {
             whisper = OfflineWhisperModelConfig(encoder = File(dir,"encoder.onnx").path,
                 decoder = File(dir,"decoder.onnx").path, language = "hi", task = "transcribe")
             tokens = File(dir,"tokens.txt").path
-            numThreads = 2
+            numThreads = minOf(4,Runtime.getRuntime().availableProcessors())
         }
-        var recognizer: OfflineRecognizer? = null
+        // Prepare once at track start instead of loading weights after the first sentence.
+        val engine = OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = model))
         try {
             segments(dir,frames).buffer(4).collect { part ->
                 currentCoroutineContext().ensureActive()
-                val engine = recognizer ?: OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = model))
-                    .also { recognizer = it }
                 val stream = engine.createStream()
                 val text = try {
+                    part.samples.levelForWhisper()
                     stream.acceptWaveform(part.samples,RATE)
                     engine.decode(stream)
                     Normalizer.normalize(engine.getResult(stream).text)
                 } finally { stream.release() }
                 if (text.isNotBlank()) emit(TranscriptLine(part.track,text,part.start,part.end,true))
             }
-        } finally { recognizer?.release() }
+        } finally { engine.release() }
     }.flowOn(Dispatchers.Default)
 }
