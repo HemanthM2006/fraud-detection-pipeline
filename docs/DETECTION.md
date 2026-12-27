@@ -26,6 +26,8 @@ Test 1 passed for one benign call using the Phase 5 worksheet. The owner saw all
 
 Test 2 passed the no-warning check for four safety reminders in Speaker mode. All four negations were visible. The displayed recognition delays were 1087, 944, 916 and 809 ms (mean 939 ms). The owner confirmed an OTP substitution in the third result in both live and after-call views. The Hindi negation check remains inconclusive. The reference rule also fails to match the displayed verb spelling even with the correct acronym and no negation.
 
+Test 2B · Hindi safety reminders. All seven displayed results preserved the negation and showed no possible match. Mean displayed delay was 1198 ms (879–1413 ms). Two OTP results and one password result retained the keyword and verb. One apparent OTP attempt and three apparent PIN attempts lacked the intended keyword. Repeat counts await owner confirmation. Python matched each of the four scripted controls after removing the negation and none with it present. The phone evidence supports negation handling for OTP and password. PIN remains inconclusive.
+
 ## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.

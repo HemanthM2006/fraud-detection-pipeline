@@ -2,6 +2,8 @@
 
 ## Phase 6 · Rules-only trial
 
+- Test 2B showed inconsistent OTP recognition and no exact PIN token in the three apparent PIN attempts. Confirm the spoken terms and final review counts before scoring. Missing keywords can prevent R1 from matching independently of negation. No replacement table added.
+
 - Test 2 preserved the Hindi negation but substituted the OTP keyword in both live and final review. Python R1 also did not match the observed verb spelling in a non-negated control with the correct acronym. A supported verb matched with OTP but failed with the substituted keyword. Retest with a supported verb and check both tokens. No speculative word mappings added.
 
 - The OnePlus speaker stream mixes both people. A phrase cannot establish caller identity. Show possible matches separately and exclude mixed speech from caller verdicts and DigitGuard. Needs phone test.
