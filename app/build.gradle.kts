@@ -21,6 +21,7 @@ android {
 }
 
 dependencies {
+    implementation(files(rootProject.layout.buildDirectory.file("sherpa.aar")).builtBy(":testkit:fetchSherpa"))
     listOf("telecom", "capture", "stt", "detect", "guard", "data").forEach {
         implementation(project(":$it"))
     }
