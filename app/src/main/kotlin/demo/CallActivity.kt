@@ -133,7 +133,7 @@ class CallActivity : ComponentActivity() {
         else -> "Connecting…"
     }
     BackHandler(keypad && !line.ringing) { GuardCalls.dialpad.value = false }
-    PageBody {
+    val body: @Composable ColumnScope.() -> Unit = {
         if (line.ringing) others.forEach {
             Panel { Line(it.title, (if (it.held) "On hold" else "Current call") + " · " + it.sim,"call") }
         }
@@ -144,7 +144,7 @@ class CallActivity : ComponentActivity() {
         }
         if (!line.ringing) Spacer(Modifier.weight(1f))
         if (!keypad || !line.active) {
-            Ring(if (line.ringing) "person" else if (line.active) "shield" else "call_made",
+            if (!speakerActive) Ring(if (line.ringing) "person" else if (line.active) "shield" else "call_made",
                 Color(0xff1e2a5e),Color(0xffdde1ff),false)
             Label(line.title,28,bold = true,center = true)
             if (line.identity?.name != null) PhoneLabel(line.number,16,sub)
@@ -152,7 +152,7 @@ class CallActivity : ComponentActivity() {
             if (line.active && line.identity?.decision?.eligible == true && others.isEmpty()) AudioPanel(line.id)
             else Badge("Not protected · No listening or analysis",Risk.Paused)
             if (speakerActive) {
-                Line("Dim screen & guard touches","Keeps screen awake. Use Back to restore controls.","lock",click=dim)
+                Line("Dim screen & guard touches",icon="lock",compact=true,click=dim)
             }
         }
         if (error.isNotEmpty()) Label(error,color = MaterialTheme.colorScheme.error)
@@ -187,6 +187,9 @@ class CallActivity : ComponentActivity() {
                 Action("End call · " + other.title,true,"call_end") { Session.command(other.id,"end") }
             }
             if (keypad && line.active) NumberGrid { act(it) }
+        }
+    }
+    val controls: @Composable ColumnScope.() -> Unit = {
             if (line.active || line.held) {
                 val mute = audio?.isMuted == true
                 val speaker = audio?.route == CallAudioState.ROUTE_SPEAKER
@@ -211,6 +214,22 @@ class CallActivity : ComponentActivity() {
                 }
             }
             RoundIcon("call_end","End call",red,onRed,64) { act("end") }
-        }
+    }
+    if (line.active || line.held) ActiveCallLayout(body,controls)
+    else PageBody {
+        body()
+        if (!line.ringing) controls()
+    }
+}
+
+@Composable internal fun ActiveCallLayout(
+    body: @Composable ColumnScope.() -> Unit,
+    controls: @Composable ColumnScope.() -> Unit
+) {
+    Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f)) { PageBody(body) }
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),
+            verticalArrangement=Arrangement.spacedBy(12.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,content=controls)
     }
 }

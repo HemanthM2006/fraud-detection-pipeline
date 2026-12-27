@@ -126,6 +126,7 @@ class ProtectionController(private val app: GuardApp) {
     init {
         app.scope.launch {
             Session.lines.collect { lines ->
+                lines.filterNot { it.finished }.forEach { CallReview.otherCall(it.id) }
                 paused.retainAll(lines.map { it.id }.toSet())
                 val id = lines.candidate()
                 if (id == activeId) return@collect
@@ -328,7 +329,7 @@ class ProtectionController(private val app: GuardApp) {
         capturedSeconds.value = 0
         val mode = SpeechMode.entries.find { it.name == p[AudioKeys.speech] } ?: SpeechMode.OFF
         val speech = if (mode != SpeechMode.OFF && test == null)
-            LiveSpeech(app,mode,currentCoroutineContext().job,recent,speechError,call.stillEligible) else null
+            LiveSpeech(app,mode,currentCoroutineContext().job,recent,speechError,CallReview.start(next.id),call.stillEligible) else null
         live = speech
         try {
             selector.collect(call,test != null,started = { engine ->
@@ -366,7 +367,9 @@ class ProtectionController(private val app: GuardApp) {
                     capturedSeconds.value = speakerFrames / 50
             }
         } finally {
-            speech?.close()
+            val ended = Session.lines.value.all { it.finished ||
+                (it.id == next.id && it.state == android.telecom.Call.STATE_DISCONNECTING) }
+            speech?.close(ended && !locked.value && !silenced.value)
             live = null
             sink.close()
             if (mixed && success == EngineId.CLEAN) withContext(NonCancellable) {

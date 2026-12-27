@@ -69,6 +69,7 @@ import speech.*
     }
     LaunchedEffect(Unit) { prepare(emptyList()) }
     Heading("Speech engine","Local transcription · No scam detection")
+    ReviewSettings()
     Label("Get everyone’s consent first. Speaker audio stays MIXED. Locking the screen stops transcription.")
     Panel {
         SpeechMode.entries.forEach { mode ->
@@ -88,7 +89,7 @@ import speech.*
     if (!busy) Action("Import local model files",true) { picker.launch(arrayOf("*/*")) }
     Label("Select encoder.onnx, decoder.onnx, tokens.txt and silero_vad.onnx from the prepared folder.",14,sub)
     Label(Normalizer.status,14,sub)
-    Label(if (BuildConfig.DEBUG) "Debug transcript clears when capture stops. Delay is logged without words."
+    Label(if (BuildConfig.DEBUG) "Review is optional and memory only. Logs contain timing without words."
         else "No transcript display or storage in this build.",14,sub)
 }
 
@@ -98,10 +99,10 @@ import speech.*
     val lines by controller.transcript.collectAsState()
     if (lines.isEmpty()) return
     val color = if (guarded) Color(0xffc4cde0) else ink
-    Label("Live transcript · Debug",14,color,true)
-    val scroll = rememberScrollState()
-    LaunchedEffect(lines,scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Column(Modifier.heightIn(max=if (guarded) 145.dp else 110.dp).verticalScroll(scroll)) {
-        lines.forEach { Label(it,15,color) }
+    val line = lines.last()
+    Column(Modifier.fillMaxWidth().heightIn(max=if (guarded) 180.dp else 132.dp)
+        .verticalScroll(key(line) { rememberScrollState() })) {
+        Label("Live · Debug · " + line.substringBefore('\n'),13,color,true)
+        Label(line.substringAfter('\n'),16,color)
     }
 }

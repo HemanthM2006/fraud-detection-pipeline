@@ -10,6 +10,39 @@ import org.junit.Test
 class GuardScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun endCallStaysVisibleWithLongTranscript() {
+        ui.runOnIdle { ui.activity.setContent {
+            PhoneTheme("Light") {
+                ActiveCallLayout({ Label("Mixed speech ".repeat(400)) },
+                    { Action("End call") {} })
+            }
+        } }
+        ui.onNodeWithText("End call").assertIsDisplayed()
+    }
+
+    @Test fun reviewIsOptInShowsFinalLinesAndCanBeCleared() {
+        assertNull(CallReview.start("off"))
+        ui.runOnIdle { ui.activity.setContent { PhoneTheme("Dark") { PageBody { ReviewSettings() } } } }
+        try {
+            ui.onNodeWithText("After-call review · Debug").performClick()
+            val review = checkNotNull(CallReview.start("trial"))
+            val line = speech.TranscriptLine(kit.Track.MIXED,"fixture",0,500,false)
+            review.add(line,50)
+            review.add(line.copy(isFinal=true),80)
+            review.finish()
+            ui.onNodeWithText("Review last call · 1 line").performClick()
+            ui.onNodeWithText("fixture").assertIsDisplayed()
+            ui.onNodeWithText("Clear").performClick()
+            ui.runOnIdle { assertNull(CallReview.latest.value) }
+            CallReview.start("old")
+            CallReview.otherCall("new")
+            assertNull(CallReview.latest.value)
+        } finally {
+            CallReview.enabled.value = false
+            CallReview.clear()
+        }
+    }
+
     @Test fun singleTapKeepsControlsGuardedAndHoldReleases() {
         var unlocked = false
         ui.runOnIdle { ui.activity.setContent {

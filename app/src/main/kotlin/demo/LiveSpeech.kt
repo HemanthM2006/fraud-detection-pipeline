@@ -15,6 +15,12 @@ internal fun GuardApp.lockedForSpeech() =
     !getSystemService(PowerManager::class.java).isInteractive ||
         getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
+internal interface ReviewSink {
+    fun add(line: TranscriptLine, delay: Long)
+    fun gap()
+    fun finish()
+}
+
 // One bounded, non-blocking input per real capture track. A slow decoder never holds the call.
 internal class LiveSpeech(
     private val app: GuardApp,
@@ -22,31 +28,52 @@ internal class LiveSpeech(
     private val owner: Job,
     private val ui: MutableStateFlow<List<String>>,
     private val warning: MutableStateFlow<String?>,
+    private val review: ReviewSink?,
     private val eligible: () -> Boolean
 ) {
     private val workers = mutableMapOf<Track, Channel<AudioFrame>>()
-    private var session = SupervisorJob(owner)
+    private fun workerSession() = SupervisorJob(if (review == null) owner else app.scope.coroutineContext.job)
+    private var session = workerSession()
     private var failed = false
+    private var finishing = false
 
     @Synchronized fun reset() {
+        if (finishing) return
+        if (workers.isNotEmpty()) review?.gap()
         session.cancel()
         workers.values.forEach { it.cancel() }
         workers.clear()
-        session = SupervisorJob(owner)
+        session = workerSession()
         ui.value = emptyList()
         warning.value = null
         failed = false
     }
 
-    @Synchronized fun close() {
-        reset()
-        session.cancel()
+    @Synchronized fun close(ended: Boolean) {
+        if (finishing) return
+        finishing = true
+        ui.value = emptyList()
+        warning.value = null
+        val job = session
+        job.invokeOnCompletion { review?.finish() }
+        if (ended && review != null && !failed) {
+            // End-of-input flushes Silero. No service or recorder is held open.
+            workers.values.forEach { it.close() }
+            job.complete()
+        } else {
+            review?.gap()
+            workers.values.forEach { it.cancel() }
+            job.cancel()
+        }
+        workers.clear()
     }
 
     @Synchronized private fun fail(job: Job, message: String) {
         if (job !== session || !job.isActive) return
         failed = true
+        review?.gap()
         session.cancel()
+        if (finishing) return
         workers.values.forEach { it.cancel() }
         ui.value = emptyList()
         warning.value = "Not protected · $message"
@@ -54,7 +81,7 @@ internal class LiveSpeech(
     }
 
     @Synchronized fun accept(frame: AudioFrame) {
-        if (failed || mode == SpeechMode.OFF || !session.isActive) return
+        if (finishing || failed || mode == SpeechMode.OFF || !session.isActive) return
         val job = session
         val channel = workers.getOrPut(frame.track) {
             val input = Channel<AudioFrame>(RATE * 8 / (FRAME / 2))
@@ -68,14 +95,17 @@ internal class LiveSpeech(
                     Log.i("GuardSpeech","track=${frame.track} engine=${if (system) "system" else "sherpa"}")
                     transcriber.transcribe(input.receiveAsFlow()).collect { line ->
                         ensureActive()
-                        if (!eligible() || app.lockedForSpeech()) return@collect
                         val delayMs = (SystemClock.elapsedRealtime() - base - line.endMs).coerceAtLeast(0)
                         if (BuildConfig.DEBUG) {
-                            Log.i("GuardSpeech","track=${line.speaker} startMs=${line.startMs} endMs=${line.endMs} final=${line.isFinal} delayMs=$delayMs")
                             synchronized(this@LiveSpeech) {
                                 if (job === session && job.isActive) {
+                                    val visible = !finishing && eligible() && !app.lockedForSpeech()
+                                    if (!visible && review == null) return@collect
+                                    Log.i("GuardSpeech","track=${line.speaker} startMs=${line.startMs} endMs=${line.endMs} final=${line.isFinal} delayMs=$delayMs")
+                                    review?.add(line,delayMs)
+                                    if (!visible) return@collect
                                     val tag = if (line.isFinal) "" else " · partial"
-                                    ui.value = (ui.value + "${line.speaker}$tag · $delayMs ms\n${line.text}").takeLast(3)
+                                    ui.value = listOf("${line.speaker}$tag · $delayMs ms\n${line.text}")
                                 }
                             }
                         }

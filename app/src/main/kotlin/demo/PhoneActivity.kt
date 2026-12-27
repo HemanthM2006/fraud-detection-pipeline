@@ -296,7 +296,7 @@ class PhoneActivity : ComponentActivity() {
                                             Line("Trusted numbers","Never analysed","shield","chevron_right") { page = Page.Trusted }
                                             Line("Family contact",p[Keys.family] ?: "Optional","contacts","chevron_right") { page = Page.Family }
                                         }
-                                        Label("Live transcripts are not saved.",14,sub)
+                                        Label("Live transcripts are not written to disk.",14,sub)
                                         SectionTitle("Theme")
                                         Choices(listOf("System","Light","Dark"),p[Keys.theme] ?: "System") { theme(it) }
                                         Label("Research prototype. No scam detection.",14,sub)
