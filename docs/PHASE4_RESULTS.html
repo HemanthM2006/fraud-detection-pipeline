@@ -15,9 +15,12 @@ tbody tr:hover{background:#f2f6ff}td:nth-child(n+4):nth-child(-n+7){text-align:r
 @media print{@page{size:landscape;margin:10mm}body{font-size:9pt;margin:0;padding:0}td,th{padding:5px}section{overflow:visible}tr{break-inside:avoid}td:last-child,td:nth-child(8),tbody th{min-width:0}}
 </style>
 <small>SCAM CALL GUARD &nbsp; / &nbsp; PHASE 4</small>
-<h1>Real phone trial</h1>
+<h1>Final phone trial results</h1>
 <p id="device">OnePlus 6T (ONEPLUS A6010) · Android 11 (API 30) · Scam Call Guard 0.4 debug</p>
-<p id="setup">USB connection established. Installed successfully. 29 local unit tests passed. Original dialer OnePlus Phone (com.oneplus.dialer). No screening app selected. At installation, runtime permissions and Guard accessibility were off. Developer options and USB debugging were on, wireless debugging off. Full dialer role and runtime permissions subsequently verified. Automatic capture, speaker fallback and WAV saving were turned off before Test 7.</p>
+<p><strong>Three-minute capture passed with the display awake.</strong> Clip R contains 3 minutes 17.14 seconds of clear, balanced conversation. The listener still found their own voice too quiet. True screen-off capture failed on this device.</p>
+<p><a href="#auto-speaker">Latest two trials</a> · <a href="#recommendation">Recommended configuration</a></p>
+<details><summary>Build and test setup</summary>
+<p id="setup">Final app build 0870b14. Debug and release builds succeeded. All 37 unit tests and 7 emulator UI tests passed. Call results below come from the physical phone and listener. The app held the default dialer role with microphone, contacts and accessibility enabled. The original dialer was OnePlus Phone (com.oneplus.dialer). No screening app was selected at setup. This phase tested audio capture only. Scam detection was inactive.</p></details>
 <section><table>
 <thead><tr><th>Test</th><th>Status</th><th>Track</th><th>Duration (s)</th><th>Peak</th><th>RMS</th><th>Zeros (%)</th><th>Listener rating</th><th>Errors / notes</th></tr></thead>
 <tbody>
@@ -36,10 +39,13 @@ tbody tr:hover{background:#f2f6ff}td:nth-child(n+4):nth-child(-n+7){text-align:r
 <tr id="mixed-helper"><th>Mixed call audio · Display off</th><td class="pending">Not run</td><td>Mixed</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Manual paired helper trial. Requires both voices throughout the locked interval.</td></tr>
 <tr id="mixed-start"><th>Mixed call audio · Screen on</th><td class="fail">Fail</td><td>Mixed</td><td>—</td><td>—</td><td>—</td><td>—</td><td>No WAVs</td><td>Both attempts failed before recording. Android denied UID 2000 input on source 4. Developer options turned off after the call.</td></tr>
 <tr id="dim"><th>Speaker · Dim display</th><td class="pass">Pass</td><td>Mixed P</td><td>56.76</td><td>25078</td><td>1193.50</td><td>21.72</td><td>Both voices clear to the end. Local voice slightly quieter. No jumps.</td><td>Recorder active 56.87 s. Display stayed awake and brightness returned after the call. No logged mic interruption. This test did not reach 90 s.</td></tr>
-<tr id="auto-speaker"><th>Automatic speaker · Wi-Fi off</th><td class="pending">Not run</td><td>Mixed</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Both voices only. Verify automatic route and both voices.</td></tr>
-<tr id="guard"><th>Guarded display · Three minutes</th><td class="pending">Not run</td><td>Mixed</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Verify touch guard, volume balance, elapsed time and recording continuity independently.</td></tr>
+<tr id="auto-speaker"><th>Automatic speaker · Wi-Fi off</th><td class="pass">Pass</td><td>Mixed Q</td><td>43.62</td><td>24262</td><td>1022.00</td><td>23.86</td><td>Both voices clear and better balanced than P. No distortion, added noise or interruptions.</td><td>Speaker activated without a tap. Recorder active 43.732 s. Longest zero run 32.56 ms. No logged interruptions. Clean capture was disabled, so handover from a running helper remains untested.</td></tr>
+<tr id="guard"><th>Guarded display · Three minutes</th><td class="pass">Pass</td><td>Mixed R</td><td>197.14</td><td>13215</td><td>673.35</td><td>8.29</td><td>Full playback confirmed both voices clear and balanced. Local voice still too quiet. No missing words, jumps, distortion or excessive noise.</td><td>Call connected 198.04 s. Recorder active 197.234 s. Longest zero run 33.69 ms. No logged microphone interruptions. Display stayed awake, touch guard worked, speaker stayed on and brightness returned. The app reported Wi-Fi off during capture. Wi-Fi was enabled at collection.</td></tr>
 </tbody></table></section>
-<p>Peak and RMS use 16-bit PCM sample units. A dash indicates no measurement or observation. Clarity is rated by the listener only.</p>
+<p>Duration measures saved audio. Peak and RMS use 16-bit PCM sample units. Zeros are the percentage of samples with value zero, not the percentage of conversation lost. A dash indicates no measurement or observation. Listener ratings determine clarity.</p>
 <h2>Recommended default engine</h2>
-<p id="recommendation"><strong>Keep automatic capture off outside testing. Use manual Speaker mode with the display on for two-way trials on this OnePlus 6T.</strong> Clip P was clear with the display dimmed. Clip O lost 69.18 seconds with the display off. Android denied input for both helper sources. No automatic two-way method has passed the screen-off test. No defaults changed.</p>
+<p id="recommendation"><strong>Recommended for this OnePlus 6T only: Speaker mode with the dim touch guard, Boost quiet audio and Balance speaker audio.</strong> Clips Q and R captured both voices clearly. Speaker mode plays the call aloud and requires privacy and consent. Keep the display awake. Clip O lost 69.18 seconds after locking. Android denied both helper sources.</p>
+<p>For an opt-in automatic trial, confirm Speaker mode and enable Both voices only, Allow speaker fallback and Automatic audio capture. Leave automatic capture, speaker fallback and debug WAV saving off outside testing. No app defaults changed.</p>
+<h2>Remaining limitations</h2>
+<p>The local voice still needs more volume. Mixed audio cannot measure each voice independently. Continuous locked-screen capture remains unresolved. A live switch from Clean capture and locked mixed-helper capture could not be tested because the helper failed to start. Results apply to this phone and Android version only.</p>
 </html>
