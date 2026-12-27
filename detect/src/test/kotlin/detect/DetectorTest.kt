@@ -34,6 +34,19 @@ class DetectorTest {
         assertEquals(600L, d.accept(line("hello", start = 800))!!.decision.firstAlertMs)
     }
 
+    @Test fun trackArrivalOrderDoesNotOverrideSpeechTime() {
+        val d = Detector()
+        val later = line("1234", RECEIVER, 200)
+        assertEquals(Level.NORMAL, d.accept(later)!!.decision.level)
+        assertEquals(Level.ALERT, d.accept(line("pin"))!!.decision.level)
+        d.restartCapture()
+        assertEquals(Level.ALERT, d.accept(line("hello"))!!.decision.level)
+        val next = Detector()
+        next.accept(later)
+        next.restartCapture()
+        assertEquals(Level.NORMAL, next.accept(line("pin"))!!.decision.level)
+    }
+
     @Test fun judgeRequiresIndependentSupport() {
         for (flag in RedFlag.entries) {
             val policy = PolicyEngine()

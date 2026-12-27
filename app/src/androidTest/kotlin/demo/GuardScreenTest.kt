@@ -10,6 +10,21 @@ import org.junit.Test
 class GuardScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun rulesRenderWithoutAttributingMixedSpeech() {
+        val controller = (ui.activity.application as GuardApp).controller
+        val rules = CallRules()
+        val line = speech.TranscriptLine(kit.Track.MIXED,"share otp",0,500,true)
+        try {
+            ui.runOnIdle { ui.activity.setContent { PhoneTheme("Light") { SpeechPreview() } } }
+            controller.ruleStatus.value = rules.evaluate(line)
+            ui.onNodeWithText("Speaker unknown", substring=true).assertIsDisplayed()
+            controller.ruleStatus.value = rules.evaluate(line.copy(speaker=kit.Track.CALLER))
+            ui.onNodeWithText("ALERT", substring=true).assertIsDisplayed()
+        } finally {
+            controller.ruleStatus.value = null
+        }
+    }
+
     @Test fun endCallStaysVisibleWithLongTranscript() {
         ui.runOnIdle { ui.activity.setContent {
             PhoneTheme("Light") {

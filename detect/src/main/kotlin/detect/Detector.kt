@@ -10,13 +10,16 @@ class DigitGuard {
     private val mention = Regex("""\b(?:o\s*t\s*p|code|pin|cvv)\b""", RegexOption.IGNORE_CASE)
     private val digits = Regex("""\d(?:[\s-]*\d){3}""")
     private var mentionedAt: Long? = null
+    private var latestDigitsAt: Long? = null
 
     fun check(line: TranscriptLine): Boolean {
         if (!line.isFinal) return false
         if (line.speaker == Track.CALLER && mention.containsMatchIn(line.text))
             mentionedAt = minOf(mentionedAt ?: Long.MAX_VALUE, line.endMs)
-        return line.speaker == Track.RECEIVER && mentionedAt?.let { line.startMs >= it } == true &&
-            digits.containsMatchIn(line.text)
+        // Independent decoders can finish in either order. Compare audio times only.
+        if (line.speaker == Track.RECEIVER && digits.containsMatchIn(line.text))
+            latestDigitsAt = maxOf(latestDigitsAt ?: Long.MIN_VALUE, line.startMs)
+        return line.speaker != Track.MIXED && (latestDigitsAt ?: return false) >= (mentionedAt ?: return false)
     }
 }
 
@@ -25,7 +28,10 @@ data class Result(val decision: Decision, val mixedRules: List<String>)
 
 class Detector(config: PolicyConfig? = null) {
     private val policy = PolicyEngine(config)
-    private val digits = DigitGuard()
+    private var digits = DigitGuard()
+
+    // New recorders restart frame timestamps. Keep policy history and the ALERT latch.
+    fun restartCapture() { digits = DigitGuard() }
 
     fun accept(line: TranscriptLine, score: Double? = null, judgment: Judgment? = null): Result? {
         if (!line.isFinal || line.text.isBlank()) return null

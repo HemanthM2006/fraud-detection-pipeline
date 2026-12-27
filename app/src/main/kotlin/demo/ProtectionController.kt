@@ -105,6 +105,8 @@ class ProtectionController(private val app: GuardApp) {
     private val speechError = MutableStateFlow<String?>(null)
     private val locked = MutableStateFlow(false)
     private val silenced = MutableStateFlow(false)
+    private val rulesByCall = java.util.concurrent.ConcurrentHashMap<String, CallRules>()
+    internal val ruleStatus = MutableStateFlow<String?>(null)
     private val recent = MutableStateFlow<List<String>>(emptyList())
     val transcript = recent.asStateFlow()
     @Volatile private var live: LiveSpeech? = null
@@ -127,6 +129,7 @@ class ProtectionController(private val app: GuardApp) {
         app.scope.launch {
             Session.lines.collect { lines ->
                 lines.filterNot { it.finished }.forEach { CallReview.otherCall(it.id) }
+                rulesByCall.keys.retainAll(lines.filterNot { it.finished }.map { it.id }.toSet())
                 paused.retainAll(lines.map { it.id }.toSet())
                 val id = lines.candidate()
                 if (id == activeId) return@collect
@@ -182,6 +185,7 @@ class ProtectionController(private val app: GuardApp) {
         speakerSession.value = null
         request = null
         run?.cancel()
+        ruleStatus.value = null
         recent.value = emptyList()
         locked.value = false
         silenced.value = false
@@ -329,7 +333,9 @@ class ProtectionController(private val app: GuardApp) {
         capturedSeconds.value = 0
         val mode = SpeechMode.entries.find { it.name == p[AudioKeys.speech] } ?: SpeechMode.OFF
         val speech = if (mode != SpeechMode.OFF && test == null)
-            LiveSpeech(app,mode,currentCoroutineContext().job,recent,speechError,CallReview.start(next.id),call.stillEligible) else null
+            LiveSpeech(app,mode,currentCoroutineContext().job,recent,speechError,CallReview.start(next.id),
+                rulesByCall.computeIfAbsent(next.id) { CallRules() }, ruleStatus, call.stillEligible) else null
+        val analysis = if (speech == null) "No detection" else "Rules only"
         live = speech
         try {
             selector.collect(call,test != null,started = { engine ->
@@ -351,7 +357,7 @@ class ProtectionController(private val app: GuardApp) {
                 if (engine == EngineId.SPEAKER && test == null && call.stillEligible())
                     speakerSession.value = next.id
                 audioStatus.value = previous + label(engine) + " · " +
-                    if (test == null) "Audio active · No detection" else AudioKeys.PASS
+                    if (test == null) "Audio active · $analysis" else AudioKeys.PASS
             }) { engine,frame ->
                 if (mixed) {
                     if (firstMixedMs == null) firstMixedMs = SystemClock.elapsedRealtime()
@@ -360,7 +366,7 @@ class ProtectionController(private val app: GuardApp) {
                 if (engine == EngineId.SPEAKER && Session.audio.value?.route != CallAudioState.ROUTE_SPEAKER)
                     error("Speaker disconnected")
                 if (audioStatus.value.startsWith("Audio interrupted"))
-                    audioStatus.value = engine.label + " · Audio resumed after interruption · No detection"
+                    audioStatus.value = engine.label + " · Audio resumed after interruption · $analysis"
                 sink.write(engine,frame)
                 if (!locked.value && !silenced.value) speech?.accept(frame)
                 if (engine == EngineId.SPEAKER && ++speakerFrames % 50L == 0L)
@@ -420,7 +426,7 @@ class AudioService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel("capture","Call audio",NotificationManager.IMPORTANCE_LOW))
             val note = Notification.Builder(this,"capture").setSmallIcon(applicationInfo.icon)
-                .setContentTitle("Call audio · No scam detection")
+                .setContentTitle("Call audio · Research prototype")
                 .setContentText("Tap to return to the call or pause capture.")
                 .setContentIntent(PendingIntent.getActivity(this,73,Session.screen(this),PendingIntent.FLAG_IMMUTABLE))
                 .setOnlyAlertOnce(true).setOngoing(true)

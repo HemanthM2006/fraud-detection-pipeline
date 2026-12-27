@@ -68,7 +68,7 @@ import speech.*
         if (it.isNotEmpty()) prepare(it)
     }
     LaunchedEffect(Unit) { prepare(emptyList()) }
-    Heading("Speech engine","Local transcription · No scam detection")
+    Heading("Speech engine","Local transcription · Rules only")
     ReviewSettings()
     Label("Get everyone’s consent first. Speaker audio stays MIXED. Locking the screen stops transcription.")
     Panel {
@@ -88,17 +88,20 @@ import speech.*
     Label(progress)
     if (!busy) Action("Import local model files",true) { picker.launch(arrayOf("*/*")) }
     Label("Select encoder.onnx, decoder.onnx, tokens.txt and silero_vad.onnx from the prepared folder.",14,sub)
+    Label("Rules check final speech locally. Mixed voices cannot identify the caller. A match is not proof of fraud.",14,sub)
     Label(Normalizer.status,14,sub)
     Label(if (BuildConfig.DEBUG) "Review is optional and memory only. Logs contain timing without words."
         else "No transcript display or storage in this build.",14,sub)
 }
 
 @Composable fun SpeechPreview(guarded: Boolean = false) {
-    if (!BuildConfig.DEBUG) return
     val controller = (LocalContext.current.applicationContext as GuardApp).controller
+    val color = if (guarded) Color(0xffc4cde0) else ink
+    val summary by controller.ruleStatus.collectAsState()
+    summary?.let { Label(it,14,color,true) }
+    if (!BuildConfig.DEBUG) return
     val lines by controller.transcript.collectAsState()
     if (lines.isEmpty()) return
-    val color = if (guarded) Color(0xffc4cde0) else ink
     val line = lines.last()
     Column(Modifier.fillMaxWidth().heightIn(max=if (guarded) 180.dp else 132.dp)
         .verticalScroll(key(line) { rememberScrollState() })) {

@@ -43,14 +43,10 @@ class PolicyEngine(private val config: PolicyConfig? = null) {
             if (high >= p.k) remember("model", Level.ALERT, "Model alert threshold reached")
         }
         hits.forEach { remember(it.rule, it.level, it.reason) }
-        if (judgment != null && scam == null) {
-            note = judgment.verdict != Verdict.NORMAL
-            if (judgment.verdict == Verdict.SCAM && judgment.confidence >= 0.6) {
+        if (judgment != null) {
+            if (judgment.verdict == Verdict.SCAM && judgment.confidence >= 0.6)
                 scam = judgment.flag
-                note = false
-            }
-        } else if (judgment?.verdict == Verdict.SCAM && judgment.confidence >= 0.6) {
-            scam = judgment.flag
+            note = scam == null && judgment.verdict != Verdict.NORMAL
         }
         scam?.let { flag ->
             val decisive = flag != RedFlag.DETAILS && flag != RedFlag.NONE

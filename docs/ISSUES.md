@@ -1,5 +1,11 @@
 # Issues and fixes
 
+## Phase 6 · Rules-only trial
+
+- The OnePlus speaker stream mixes both people. A phrase cannot establish caller identity. Show possible matches separately and exclude mixed speech from caller verdicts and DigitGuard. Needs phone test.
+- Split-track decoders can finish in reverse order. Compare speech timestamps and reset timing when capture restarts. Unit coverage includes both arrival orders. Actual split-track capture remains unverified.
+- The phone detector models, configuration, shared normalization assets, official golden fixtures and evaluation calls are missing. No probabilities are fabricated. See [detection scope and remaining checks](DETECTION.md).
+
 ## Phase 1 · 25 December 2026
 
 No real phone results. Engine, UPI-safe viability and speech defaults remain undecided.

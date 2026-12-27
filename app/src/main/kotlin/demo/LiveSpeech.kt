@@ -29,6 +29,8 @@ internal class LiveSpeech(
     private val ui: MutableStateFlow<List<String>>,
     private val warning: MutableStateFlow<String?>,
     private val review: ReviewSink?,
+    private val rules: CallRules,
+    private val ruleStatus: MutableStateFlow<String?>,
     private val eligible: () -> Boolean
 ) {
     private val workers = mutableMapOf<Track, Channel<AudioFrame>>()
@@ -36,6 +38,7 @@ internal class LiveSpeech(
     private var session = workerSession()
     private var failed = false
     private var finishing = false
+    private var freshCapture = true
 
     @Synchronized fun reset() {
         if (finishing) return
@@ -44,6 +47,8 @@ internal class LiveSpeech(
         workers.values.forEach { it.cancel() }
         workers.clear()
         session = workerSession()
+        freshCapture = true
+        ruleStatus.value = null
         ui.value = emptyList()
         warning.value = null
         failed = false
@@ -52,6 +57,7 @@ internal class LiveSpeech(
     @Synchronized fun close(ended: Boolean) {
         if (finishing) return
         finishing = true
+        ruleStatus.value = null
         ui.value = emptyList()
         warning.value = null
         val job = session
@@ -75,9 +81,34 @@ internal class LiveSpeech(
         session.cancel()
         if (finishing) return
         workers.values.forEach { it.cancel() }
+        ruleStatus.value = null
         ui.value = emptyList()
         warning.value = "Not protected Â· $message"
         Log.w("GuardSpeech",message)
+    }
+
+    // Serialize both tracks without holding the recorder lock during regex work.
+    private fun evaluateRules(job: Job, line: TranscriptLine) {
+        fun active() = job === session && job.isActive && !finishing &&
+            eligible() && !app.lockedForSpeech()
+        synchronized(rules) {
+            synchronized(this) {
+                if (!active()) return
+                if (freshCapture) {
+                    rules.restartCapture()
+                    freshCapture = false
+                }
+            }
+            val summary = try {
+                rules.evaluate(line) ?: return
+            } catch (e: Exception) {
+                Log.w("GuardRules", "Rules failed: " + e.javaClass.simpleName)
+                "Not protected · Rule evaluation failed"
+            }
+            synchronized(this) {
+                if (active()) ruleStatus.value = summary
+            }
+        }
     }
 
     @Synchronized fun accept(frame: AudioFrame) {
@@ -96,6 +127,7 @@ internal class LiveSpeech(
                     transcriber.transcribe(input.receiveAsFlow()).collect { line ->
                         ensureActive()
                         val delayMs = (SystemClock.elapsedRealtime() - base - line.endMs).coerceAtLeast(0)
+                        if (line.isFinal) evaluateRules(job, line)
                         if (BuildConfig.DEBUG) {
                             synchronized(this@LiveSpeech) {
                                 if (job === session && job.isActive) {

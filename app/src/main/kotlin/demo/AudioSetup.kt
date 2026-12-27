@@ -119,7 +119,7 @@ import phone.*
             checked=prefs[AudioKeys.boost] == true) { update { it[AudioKeys.boost] = it[AudioKeys.boost] != true } }
         Line("Balance speaker audio","Lift quieter passages in speaker recordings. Can also raise room noise. Does not change call volume.",
             checked=prefs[AudioKeys.balance] == true) { update { it[AudioKeys.balance] = it[AudioKeys.balance] != true } }
-        Line("Automatic audio capture","Uses confirmed methods in order on eligible calls. No scam detection.",
+        Line("Automatic audio capture","Uses confirmed methods on eligible calls. Speech enables local rules.",
             checked=enabled) {
             update { it[AudioKeys.enabled] = !enabled }
             if (enabled) lines.firstOrNull { it.active }?.let { app.controller.pause(it.id) }
@@ -152,7 +152,7 @@ import phone.*
         title={Label("Test audio",20,bold=true)},
         text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Label("Get consent first. Both people should speak now. Speaker mode plays the call aloud. No detection.")
+                Label("Get consent first. Both people should speak now. Speaker mode plays the call aloud. Three-second tests skip detection.")
                 if (BuildConfig.DEBUG) Label("If debug WAV saving is on, audio is stored privately.",14,sub)
                 EngineId.entries.forEach { engine ->
                     Line(engine.label,"Test 3 seconds") {

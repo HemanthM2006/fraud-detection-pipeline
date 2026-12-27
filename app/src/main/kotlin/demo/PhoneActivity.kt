@@ -299,7 +299,7 @@ class PhoneActivity : ComponentActivity() {
                                         Label("Live transcripts are not written to disk.",14,sub)
                                         SectionTitle("Theme")
                                         Choices(listOf("System","Light","Dark"),p[Keys.theme] ?: "System") { theme(it) }
-                                        Label("Research prototype. No scam detection.",14,sub)
+                                        Label("Research prototype. Rules only with speech enabled.",14,sub)
                                     }
                                     Page.Trusted -> {
                                         var number by rememberSaveable { mutableStateOf("") }

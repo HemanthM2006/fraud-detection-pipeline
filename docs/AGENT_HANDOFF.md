@@ -1,4 +1,12 @@
-# Scam Call Guard — handoff at the Phase 5 live retest
+# Scam Call Guard — Phase 6 rules-only trial
+
+The owner approved Phase 6. The Phase 5 retest and cleanup finished. See [the measured results](PHASE5_RESULTS.html). All six review entries were confirmed, including two extra turns. The owner cleared review and turned off temporary trial and debugging settings.
+
+Resume with [Phase 6 checks](DETECTION.md). Version 0.6 needs phone test. The last confirmed OnePlus installation is 0.5. Guide the owner one step at a time and wait for each reply. Commit locally on android-app only. Do not push, open a PR or begin Phase 7. Preserve the nested untracked checkout and private recordings.
+
+## Archived Phase 5 instructions and history
+
+The following snapshot predates the completed retest. Its next steps and phase restrictions are historical.
 
 **Resume here.** Open the existing Windows workspace at `C:\WorkSpace\scam-call-guard-android` on branch `android-app`. The updated debug APK is already installed. The next action is to confirm the unplugged test setup with the owner. **Do not start Phase 6, push, open a PR, reinstall, or ask for a call yet.** This is a snapshot at code commit `d8a6703`. Later user instructions and observations supersede it.
 

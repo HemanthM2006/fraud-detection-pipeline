@@ -1,0 +1,27 @@
+# Phase 6 · Local rules trial
+
+Version 0.6 adds local rule checks to eligible live transcription. No new permission, automatic opt-in, stored transcript, model download or network request. The debug review remains opt-in. The app is a research prototype. A match is not proof of fraud.
+
+## Interpreting results
+
+- Speech off or a three-second self-test means no detection. Only final, normalized lines during eligible, active, unlocked speech sessions enter the detector. Queued review results after hang-up are excluded.
+- CALLER speech uses R1–R6 from reference/src/scam_rules.py. The policy remembers each rule once and keeps ALERT for the call. A lack of matches does not establish safety.
+- RECEIVER speech cannot trigger caller rules. DigitGuard requires a distinct earlier CALLER mention of OTP, code, PIN or CVV, then four or more numeric digits together in one receiver line. It compares speech times even if decoding finishes in reverse order. It discards timing context when capture restarts. Spoken number words and runs spanning multiple lines are unverified.
+- MIXED speech may display a possible match for the latest line with “Speaker unknown”. It contributes no caller verdict or DigitGuard evidence. This applies to OnePlus Speaker mode. No speaker identity is inferred.
+- A new call gets fresh policy state. The detector retains reasons and timing in memory without evidence text. Partial speech, lock, audio loss and eligibility changes must never present a fresh verdict.
+
+## Evidence and remaining work
+
+The 63 rule examples compare IDs, levels, reasons and evidence with Python. Twelve synthetic policy sequences compare EMA, level and first alert time with Python CallSession using test-only thresholds. These examples do not replace the official evaluation set.
+
+The optional DetectionPipeline accepts caller and receiver model providers and a judge. No providers ship in the live path. The local policy covers decisive flags, weak verdicts requiring independent support and informational notes. No Groq or Gemini client is enabled or bundled. Keep the judge off. No API key is needed.
+
+Missing inputs include the phone ONNX files, tokenizer, model_config.json, normalize.py, normalizer_golden.jsonl, rules_golden.jsonl, model_golden.jsonl and eval_calls/. Verify these against the model owner's handoff before enabling model scores. Do not substitute the desktop ensemble thresholds. Full-screen warnings and family messaging remain outside this phase.
+
+## Needs phone test
+
+1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.
+2. Use the previously confirmed OnePlus speaker setup only with consenting adults in private. Use an ordinary unsaved, untrusted number. Disconnect USB, disable debugging and Wi-Fi and keep the screen awake. Never call emergency or financial services.
+3. Use the benign Phase 5 worksheet. Verify the rules-only label, mixed speaker notice, call controls and dim guard. Check speech off and manual self-test separately. Record only aggregate results. Use only supplied held-out scripts for scam evaluation. Never use real credentials.
+4. Verify that pause, screen lock, microphone loss and call end clear visible results. Check that the next call starts fresh. Confirm saved and trusted numbers never start capture. Use an emulator only for emergency checks.
+5. A device with verified separate tracks is required to test real caller alerts and DigitGuard. Check negation, escalation and latching against supplied scripts. Restore trial settings after testing.
