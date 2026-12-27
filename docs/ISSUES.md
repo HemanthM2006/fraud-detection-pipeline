@@ -36,6 +36,8 @@ The original Compose UI test dependency selected an Espresso version that called
 
 ## Phase 5 · OnePlus speech trial
 
+- 27 December 2026 retest. Six offline MIXED finals were logged, while the owner recalled four review lines and some extra conversation. Check the completed review count before clearing. Timing alone cannot explain the difference. No interruption reported. The owner reported zero scripted omissions and rated accuracy 8/10. Visible wording differences leave exact substitution counts unresolved. See [the retest measurements](PHASE5_RESULTS.html).
+
 - The original constant 42 PCM16 fixture, ten seconds of zeros, constant 1000 and seeded random noise all produced zero transcript lines with Silero gating. Clip R produced 32 MIXED lines. Wider noise coverage needs field testing.
 - Listener reported many early omissions. First minute RMS was 311 compared with 812 from 81 seconds onward. These are mixed levels. They cannot establish the cause or speaker. Collect separate reference counts in the controlled trial.
 - Missing normalize.py and normalizer_golden.jsonl. ICU transliteration and mechanical cleanup only. No guessed word or spoken-number mappings. Unverified until the model owner supplies both.
