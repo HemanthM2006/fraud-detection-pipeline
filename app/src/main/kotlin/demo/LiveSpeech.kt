@@ -16,7 +16,8 @@ internal fun GuardApp.lockedForSpeech() =
         getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
 internal interface ReviewSink {
-    fun add(line: TranscriptLine, delay: Long)
+    val checkKeywords: Boolean
+    fun add(line: TranscriptLine, delay: Long, suggestion: String? = null, retried: Boolean = false)
     fun gap()
     fun finish()
 }
@@ -103,7 +104,7 @@ internal class LiveSpeech(
                 rules.evaluate(line) ?: return
             } catch (e: Exception) {
                 Log.w("GuardRules", "Rules failed: " + e.javaClass.simpleName)
-                "Not protected � Rule evaluation failed"
+                "Not protected · Rule evaluation failed"
             }
             synchronized(this) {
                 if (active()) ruleStatus.value = summary
@@ -121,10 +122,12 @@ internal class LiveSpeech(
                 try {
                     val system = mode == SpeechMode.SYSTEM ||
                         (mode == SpeechMode.AUTO && available(app) && frame.track != Track.RECEIVER)
-                    val transcriber: Transcriber = if (system) SystemTranscriber(app)
-                        else SherpaTranscriber(app.filesDir)
+                    val frames = input.receiveAsFlow()
+                    val results = if (system) SystemTranscriber(app).transcribe(frames).map { SpeechResult(it) }
+                        else SherpaTranscriber(app.filesDir).recognize(frames,review?.checkKeywords == true)
                     Log.i("GuardSpeech","track=${frame.track} engine=${if (system) "system" else "sherpa"}")
-                    transcriber.transcribe(input.receiveAsFlow()).collect { line ->
+                    results.collect { result ->
+                        val line = result.original
                         ensureActive()
                         val delayMs = (SystemClock.elapsedRealtime() - base - line.endMs).coerceAtLeast(0)
                         if (line.isFinal) evaluateRules(job, line)
@@ -134,10 +137,11 @@ internal class LiveSpeech(
                                     val visible = !finishing && eligible() && !app.lockedForSpeech()
                                     if (!visible && review == null) return@collect
                                     Log.i("GuardSpeech","track=${line.speaker} startMs=${line.startMs} endMs=${line.endMs} final=${line.isFinal} delayMs=$delayMs")
-                                    review?.add(line,delayMs)
+                                    review?.add(line,delayMs,result.checkedText,result.retried)
                                     if (!visible) return@collect
                                     val tag = if (line.isFinal) "" else " · partial"
-                                    ui.value = listOf("${line.speaker}$tag · $delayMs ms\n${line.text}")
+                                    val display = result.checkedText?.let { "Suggested · $it" } ?: line.text
+                                    ui.value = listOf("${line.speaker}$tag · $delayMs ms\n$display")
                                 }
                             }
                         }

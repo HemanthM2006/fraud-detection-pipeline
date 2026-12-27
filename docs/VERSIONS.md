@@ -1,5 +1,7 @@
 # Versions
 
+Version 0.6.1 (7) adds a debug-only financial vocabulary comparison. It reuses the Phase 5 models and sherpa-onnx 2.0.4 without new permissions or dependencies. See [speech trials](SPEECH.md).
+
 Phase 1 builds only :testkit (debug). Package com.scamcallguard.testkit, version 0.1 (1).
 
 | Component | Version used |

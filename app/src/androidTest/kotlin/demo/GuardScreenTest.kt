@@ -40,13 +40,16 @@ class GuardScreenTest {
         ui.runOnIdle { ui.activity.setContent { PhoneTheme("Dark") { PageBody { ReviewSettings() } } } }
         try {
             ui.onNodeWithText("After-call review · Debug").performClick()
+            ui.onNodeWithText("Check financial terms · Debug").performClick()
             val review = checkNotNull(CallReview.start("trial"))
+            assertTrue(review.checkKeywords)
             val line = speech.TranscriptLine(kit.Track.MIXED,"fixture",0,500,false)
             review.add(line,50)
-            review.add(line.copy(isFinal=true),80)
+            review.add(line.copy(isFinal=true),80,"candidate",true)
             review.finish()
             ui.onNodeWithText("Review last call · 1 line").performClick()
             ui.onNodeWithText("fixture").assertIsDisplayed()
+            ui.onNodeWithText("Suggested · candidate").assertIsDisplayed()
             ui.onNodeWithText("Clear").performClick()
             ui.runOnIdle { assertNull(CallReview.latest.value) }
             CallReview.start("old")
@@ -54,6 +57,7 @@ class GuardScreenTest {
             assertNull(CallReview.latest.value)
         } finally {
             CallReview.enabled.value = false
+            CallReview.keywords.value = false
             CallReview.clear()
         }
     }

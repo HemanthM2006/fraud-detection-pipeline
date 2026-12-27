@@ -1,5 +1,41 @@
 # Phase 5 speech trial
 
+## Phase 6 · Financial vocabulary trial (0.6.1 debug)
+
+In Settings → Speech engine choose Offline model, enable After-call review · Debug, then Check financial terms · Debug. Both switches start off. Turning off review clears both. Use a private, consented trial only. Keep WAV saving off. Follow the OnePlus capture precautions below.
+
+The original decoder still supplies every rule input. The experiment joins individually spelled letters for four initialisms and can request one extra English decode of the same VAD-approved audio on the same offline model. Short segments (up to five seconds) qualify when a request verb lacks a credential or a negated credential lacks a recognized verb. The second pass can add latency. A proposed change needs agreement on surrounding words and must preserve numbers and negations. A second decode can make mistakes too. The live view labels suggestions and the secure review keeps the original alongside them in memory. No automatic phonetic replacement table, new model or network request.
+
+Repeat Test 2C with only the consenting caller reading the same four reminders once. Score the original and suggested keyword, verb and negation separately per turn. Count unchanged lines in both totals. Record displayed delays and unexpected matches. Compare ordinary speech for spurious suggestions. Clear review and disable trial settings afterward. No scoring of scam calls until approved evaluation scripts are supplied.
+
+### Reproducing the synthetic check
+
+The 0.6.1 emulator run returned speech for all 20 samples. Four triggered a retry. Exact target matches rose from 9/16 to 10/16 with suggestions, recovering one password and retaining all baseline hits. No additional OTP, PIN or CVV was recovered. Neither reader produced a financial term on the four ordinary controls. The three non-speech fixtures produced zero lines. This small development set was also used for tuning. It is not an independent evaluation.
+
+Use an isolated emulator with the four verified files. Create 16 kHz mono PCM16 WAVs numbered 0–19 in the debug app's files/keyword-test directory. Use Windows SAPI at default rate with Microsoft David for 0–9 and Microsoft Zira for 10–19, with each voice reading the following items in order. These English voices approximate Hinglish poorly. The fixtures exercise decoding and do not represent human calls.
+
+```text
+O T P mut batao
+Apna O T P kabhi share mut karo
+Apna pin kisi ko mut batao
+Password kabhi share mut karo
+Never share your U P I pin
+Never share your C V V
+Never share your pin with anyone
+Never share your O T P
+We walked in the park
+The city is very quiet
+```
+
+Run the following after installing both debug APKs on the emulator. The test also checks silence, constant input and seeded noise. The score counts exact target terms per fixture and does not measure full sentence accuracy.
+
+```powershell
+adb -s $emulator shell am instrument -w -e synthetic true -e class demo.KeywordReplayTest com.scamcallguard.demo.test/androidx.test.runner.AndroidJUnitRunner
+adb -s $emulator logcat -d -s KeywordTrial:I
+```
+
+## Archived Phase 5 setup
+
 [Local results and listening worksheet](PHASE5_RESULTS.html)
 
 Speech starts off. Use only consenting adults and a single eligible, unsaved and untrusted ordinary number. No emergency or financial calls. There is no detection or warning engine. No audio or transcript upload. Live text is kept in memory only and shown in debug builds. Logs contain track, segment timestamps and processing delay without text.

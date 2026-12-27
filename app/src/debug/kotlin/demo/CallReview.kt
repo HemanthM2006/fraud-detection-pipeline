@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.*
 import phone.Session
 import speech.TranscriptLine
 
-internal data class ReviewEntry(val line: TranscriptLine, val delay: Long)
+internal data class ReviewEntry(val line: TranscriptLine, val delay: Long, val suggestion: String?, val retried: Boolean)
 
-internal class DebugReview(val id: String) : ReviewSink {
+internal class DebugReview(val id: String, override val checkKeywords: Boolean) : ReviewSink {
     val entries = MutableStateFlow<List<ReviewEntry>>(emptyList())
     val finished = MutableStateFlow(false)
     val interrupted = MutableStateFlow(false)
-    override fun add(line: TranscriptLine, delay: Long) {
-        if (line.isFinal) entries.update { it + ReviewEntry(line,delay) }
+    override fun add(line: TranscriptLine, delay: Long, suggestion: String?, retried: Boolean) {
+        if (line.isFinal) entries.update { it + ReviewEntry(line,delay,suggestion,retried) }
     }
     override fun finish() { finished.value = true }
     override fun gap() { interrupted.value = true }
@@ -29,10 +29,11 @@ internal class DebugReview(val id: String) : ReviewSink {
 // Process memory only. Discard on the next call, manual clear or process death.
 internal object CallReview {
     val enabled = MutableStateFlow(false)
+    val keywords = MutableStateFlow(false)
     val latest = MutableStateFlow<DebugReview?>(null)
     @Synchronized fun start(id: String): ReviewSink? {
         if (!enabled.value) return null
-        return DebugReview(id).also { latest.value = it }
+        return DebugReview(id,keywords.value).also { latest.value = it }
     }
     @Synchronized fun clear() { latest.value = null }
     @Synchronized fun otherCall(id: String) {
@@ -51,7 +52,16 @@ internal object CallReview {
     }
     Line("After-call review · Debug","Keep the latest call’s final lines in memory until you clear them, another call starts or the app process exits. Ask both people first.",checked=enabled) {
         CallReview.enabled.value = !enabled
-        if (enabled) CallReview.clear()
+        if (enabled) {
+            CallReview.keywords.value = false
+            CallReview.clear()
+        }
+    }
+    if (enabled) {
+        val keywords by CallReview.keywords.collectAsState()
+        Line("Check financial terms · Debug","Offline model only. Recheck short phrases locally. May add delay. Suggestions do not affect rules.",checked=keywords) {
+            CallReview.keywords.value = !keywords
+        }
     }
     val data = review ?: return
     val entries by data.entries.collectAsState()
@@ -73,6 +83,8 @@ internal object CallReview {
                         val line = entry.line
                         Label("#${i+1} · ${line.speaker} · ${line.startMs/1000.0}–${line.endMs/1000.0} s",13,primary,true)
                         Label(line.text)
+                        if (entry.suggestion != null) Label("Suggested · ${entry.suggestion}",14,primary,true)
+                        else if (entry.retried) Label("Rechecked · No change",13,sub)
                         Label("Delay ${entry.delay} ms",13,sub)
                         HorizontalDivider(Modifier.padding(vertical=10.dp))
                     }

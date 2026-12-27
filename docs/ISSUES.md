@@ -2,6 +2,8 @@
 
 ## Phase 6 · Rules-only trial
 
+- Version 0.6.1 trial. Reducing Whisper tail padding to 250 frames produced results for only 18/20 synthetic utterances. Restored the original decoder setting. Resampling also lost previously recognized terms and was discarded. The default rules still consume the first pass. Real Hindi OTP and PIN improvements, additional latency and false suggestions need phone testing.
+
 - Test 2C reproduced OTP and PIN substitutions with the owner silent. Both readers experienced errors, so the owner's low microphone level alone cannot explain them. The mixed stream and different retry counts prevent a controlled comparison of voice quality. The cause remains open. Avoid broad substitutions that could change unrelated Hindi words.
 
 - Test 2B used only the owner's voice. The owner confirmed repeated PIN recognition trouble. None of the three apparent PIN attempts displayed the exact token. OTP recognition also varied. Check the remote voice separately using the same reminder. Missing keywords can prevent R1 from matching independently of negation. No replacement table added.
