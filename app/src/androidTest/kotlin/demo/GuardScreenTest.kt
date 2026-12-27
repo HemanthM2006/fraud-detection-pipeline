@@ -18,6 +18,8 @@ class GuardScreenTest {
             ui.runOnIdle { ui.activity.setContent { PhoneTheme("Light") { SpeechPreview() } } }
             controller.ruleStatus.value = rules.evaluate(line)
             ui.onNodeWithText("Speaker unknown", substring=true).assertIsDisplayed()
+            ui.onNodeWithText("May have missed", substring=true).assertIsDisplayed()
+            assertFalse(rules.evaluate(line.copy(text="never share otp")).orEmpty().contains("Possible"))
             controller.ruleStatus.value = rules.evaluate(line.copy(speaker=kit.Track.CALLER))
             ui.onNodeWithText("ALERT", substring=true).assertIsDisplayed()
         } finally {
@@ -40,15 +42,21 @@ class GuardScreenTest {
         ui.runOnIdle { ui.activity.setContent { PhoneTheme("Dark") { PageBody { ReviewSettings() } } } }
         try {
             ui.onNodeWithText("After-call review · Debug").performClick()
-            ui.onNodeWithText("Check financial terms · Debug").performClick()
+            ui.onNodeWithText("Fast offline trial · Debug").performClick()
+            val fast = checkNotNull(CallReview.start("fast"))
+            assertTrue(fast.fastTrial)
+            assertFalse(fast.checkKeywords)
+            ui.onNodeWithText("Check financial terms · Debug").performScrollTo().performClick()
+            ui.waitForIdle()
             val review = checkNotNull(CallReview.start("trial"))
+            assertFalse(review.fastTrial)
             assertTrue(review.checkKeywords)
             val line = speech.TranscriptLine(kit.Track.MIXED,"fixture",0,500,false)
             review.add(line,50)
             review.add(line.copy(isFinal=true),80,"candidate",true)
             review.add(line.copy(isFinal=true,text="another fixture"),90,null,true,"OTP")
             review.finish()
-            ui.onNodeWithText("Review last call · 2 lines").performClick()
+            ui.onNodeWithText("Review last call · 2 lines").performScrollTo().performClick()
             ui.onNodeWithText("fixture").assertIsDisplayed()
             ui.onNodeWithText("Suggested · candidate").assertIsDisplayed()
             ui.onNodeWithText("Possible OTP · English retry only").assertIsDisplayed()
@@ -60,6 +68,7 @@ class GuardScreenTest {
         } finally {
             CallReview.enabled.value = false
             CallReview.keywords.value = false
+            CallReview.fastTrial.value = false
             CallReview.clear()
         }
     }

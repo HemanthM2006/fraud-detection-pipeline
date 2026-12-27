@@ -16,7 +16,8 @@ import speech.TranscriptLine
 internal data class ReviewEntry(val line: TranscriptLine, val delay: Long, val suggestion: String?,
                                 val retried: Boolean, val possibleTerm: String?)
 
-internal class DebugReview(val id: String, override val checkKeywords: Boolean) : ReviewSink {
+internal class DebugReview(val id: String, override val checkKeywords: Boolean,
+                           override val fastTrial: Boolean) : ReviewSink {
     val entries = MutableStateFlow<List<ReviewEntry>>(emptyList())
     val finished = MutableStateFlow(false)
     val interrupted = MutableStateFlow(false)
@@ -31,10 +32,11 @@ internal class DebugReview(val id: String, override val checkKeywords: Boolean) 
 internal object CallReview {
     val enabled = MutableStateFlow(false)
     val keywords = MutableStateFlow(false)
+    val fastTrial = MutableStateFlow(false)
     val latest = MutableStateFlow<DebugReview?>(null)
     @Synchronized fun start(id: String): ReviewSink? {
         if (!enabled.value) return null
-        return DebugReview(id,keywords.value).also { latest.value = it }
+        return DebugReview(id,keywords.value && !fastTrial.value,fastTrial.value).also { latest.value = it }
     }
     @Synchronized fun clear() { latest.value = null }
     @Synchronized fun otherCall(id: String) {
@@ -52,16 +54,26 @@ internal object CallReview {
         return
     }
     Line("After-call review · Debug","Keep the latest call’s final lines in memory until you clear them, another call starts or the app process exits. Ask both people first.",checked=enabled) {
-        CallReview.enabled.value = !enabled
-        if (enabled) {
+        val next = !enabled
+        CallReview.enabled.value = next
+        if (!next) {
             CallReview.keywords.value = false
+            CallReview.fastTrial.value = false
             CallReview.clear()
         }
     }
     if (enabled) {
         val keywords by CallReview.keywords.collectAsState()
-        Line("Check financial terms · Debug","Up to two offline retries may add delay. Possible terms are uncertain. Only original words affect rules.",checked=keywords) {
-            CallReview.keywords.value = !keywords
+        val fast by CallReview.fastTrial.collectAsState()
+        Line("Fast offline trial · Debug","One pass with shorter padding. May change recognition and rule matches. Turns off financial retries.",checked=fast) {
+            val next = !fast
+            if (next) CallReview.keywords.value = false
+            CallReview.fastTrial.value = next
+        }
+        Line("Check financial terms · Debug","Live speech uses the original words. Offline suggestions appear only in review and may delay later lines.",checked=keywords) {
+            val next = !keywords
+            if (next) CallReview.fastTrial.value = false
+            CallReview.keywords.value = next
         }
     }
     val data = review ?: return
@@ -75,7 +87,7 @@ internal object CallReview {
         Surface(shape=round) {
             Column(Modifier.fillMaxWidth().heightIn(max=630.dp).padding(18.dp),
                 verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Label("Last call · Debug",20,bold=true)
+                Label(if (data.fastTrial) "Last call · Fast trial" else "Last call · Debug",20,bold=true)
                 Label(if (finished) "$count · Memory only" else "Finishing queued speech…",14,sub)
                 if (interrupted) Label("Audio or transcription interrupted. Some words may be missing.",14,MaterialTheme.colorScheme.error)
                 if (finished && entries.isEmpty()) Label("No speech returned.")
@@ -87,7 +99,7 @@ internal object CallReview {
                         if (entry.suggestion != null) Label("Suggested · ${entry.suggestion}",14,primary,true)
                         else if (entry.possibleTerm != null) Label("Possible ${entry.possibleTerm} · English retry only",14,primary,true)
                         else if (entry.retried) Label("Rechecked · No change",13,sub)
-                        Label("Delay ${entry.delay} ms",13,sub)
+                        Label("Review ready in ${entry.delay} ms",13,sub)
                         HorizontalDivider(Modifier.padding(vertical=10.dp))
                     }
                 }

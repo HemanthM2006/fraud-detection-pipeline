@@ -1,5 +1,7 @@
 # Scam Call Guard | Account handoff · 27 December 2026
 
+**Latest Phase 6 checkpoint.** OnePlus 0.6.2 Test 3A is complete. See SPEECH.md and DETECTION.md. Version 0.6.3 passed local builds and emulator checks. Update the idle OnePlus in place and verify Fast offline trial before repeating 3A. No phone result for 0.6.3 yet.
+
 **Later Phase 6 checkpoint.** The 0.6.1 live retest screenshots have been scored in DETECTION.md and SPEECH.md. Version 0.6.2 debug passed the emulator comparison. OnePlus update and phone test pending. Follow SPEECH.md before using the older resume instructions below.
 
 ## Paste into the next chat

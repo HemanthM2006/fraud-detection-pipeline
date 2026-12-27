@@ -24,6 +24,8 @@ internal class CallRules {
             line.speaker == Track.MIXED -> {
                 val matches = result.mixedRules.joinToString { it.substringAfter('_').replace('_', ' ') }
                 if (matches.isEmpty()) "Rules only · Mixed voices · Speaker unknown"
+                else if ("R1_secret_request" in result.mixedRules)
+                    "Speaker unknown · Possible $matches · May have missed “not” or “mat” · No caller verdict"
                 else "Speaker unknown · Possible $matches · No caller verdict"
             }
             !callerSeen -> "Your voice only · Caller rules unavailable"

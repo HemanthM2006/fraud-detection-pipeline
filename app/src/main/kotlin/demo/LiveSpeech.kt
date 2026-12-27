@@ -17,6 +17,7 @@ internal fun GuardApp.lockedForSpeech() =
 
 internal interface ReviewSink {
     val checkKeywords: Boolean
+    val fastTrial: Boolean
     fun add(line: TranscriptLine, delay: Long, suggestion: String? = null, retried: Boolean = false,
             possibleTerm: String? = null)
     fun gap()
@@ -124,11 +125,8 @@ internal class LiveSpeech(
                     val system = mode == SpeechMode.SYSTEM ||
                         (mode == SpeechMode.AUTO && available(app) && frame.track != Track.RECEIVER)
                     val frames = input.receiveAsFlow()
-                    val results = if (system) SystemTranscriber(app).transcribe(frames).map { SpeechResult(it) }
-                        else SherpaTranscriber(app.filesDir).recognize(frames,review?.checkKeywords == true)
-                    Log.i("GuardSpeech","track=${frame.track} engine=${if (system) "system" else "sherpa"}")
-                    results.collect { result ->
-                        val line = result.original
+                    // Publish once, before any debug comparison. Retry output is review-only.
+                    fun publish(line: TranscriptLine) {
                         ensureActive()
                         val delayMs = (SystemClock.elapsedRealtime() - base - line.endMs).coerceAtLeast(0)
                         if (line.isFinal) evaluateRules(job, line)
@@ -136,16 +134,25 @@ internal class LiveSpeech(
                             synchronized(this@LiveSpeech) {
                                 if (job === session && job.isActive) {
                                     val visible = !finishing && eligible() && !app.lockedForSpeech()
-                                    if (!visible && review == null) return@collect
+                                    if (!visible) return
                                     Log.i("GuardSpeech","track=${line.speaker} startMs=${line.startMs} endMs=${line.endMs} final=${line.isFinal} delayMs=$delayMs")
-                                    review?.add(line,delayMs,result.checkedText,result.retried,result.possibleTerm)
-                                    if (!visible) return@collect
                                     val tag = if (line.isFinal) "" else " · partial"
-                                    val display = result.checkedText?.let { "Suggested · $it" }
-                                        ?: result.possibleTerm?.let { "Possible $it · ${line.text}" }
-                                        ?: line.text
-                                    ui.value = listOf("${line.speaker}$tag · $delayMs ms\n$display")
+                                    ui.value = listOf("${line.speaker}$tag · $delayMs ms\n${line.text}")
                                 }
+                            }
+                        }
+                    }
+                    val results = if (system) SystemTranscriber(app).transcribe(frames).map {
+                        publish(it)
+                        SpeechResult(it)
+                    } else SherpaTranscriber(app.filesDir,review?.fastTrial == true)
+                        .recognize(frames,review?.checkKeywords == true,::publish)
+                    Log.i("GuardSpeech","track=${frame.track} engine=${if (system) "system" else "sherpa"}")
+                    results.collect { result ->
+                        if (BuildConfig.DEBUG && review != null) synchronized(this@LiveSpeech) {
+                            if (job === session && job.isActive) {
+                                val delay = (SystemClock.elapsedRealtime() - base - result.original.endMs).coerceAtLeast(0)
+                                review.add(result.original,delay,result.checkedText,result.retried,result.possibleTerm)
                             }
                         }
                     }

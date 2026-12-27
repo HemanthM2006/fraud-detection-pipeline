@@ -162,7 +162,7 @@ internal fun FloatArray.retrySamples(): FloatArray = FloatArray(size * 5 / 4) { 
     this[left] * (1f - fraction) + this[minOf(left + 1,lastIndex)] * fraction
 }
 
-class SherpaTranscriber(private val dir: File) : Transcriber {
+class SherpaTranscriber(private val dir: File, private val fastTrial: Boolean = false) : Transcriber {
     private fun decode(engine: OfflineRecognizer, samples: FloatArray, english: Boolean): String {
         val stream = engine.createStream()
         return try {
@@ -175,11 +175,14 @@ class SherpaTranscriber(private val dir: File) : Transcriber {
 
     override fun transcribe(frames: Flow<AudioFrame>) = recognize(frames,false).map { it.original }
 
-    fun recognize(frames: Flow<AudioFrame>, checkKeywords: Boolean) = flow {
+    fun recognize(frames: Flow<AudioFrame>, checkKeywords: Boolean,
+                  onOriginal: (TranscriptLine) -> Unit = {}) = flow {
         Models.verify(dir)
         val model = OfflineModelConfig().apply {
             whisper = OfflineWhisperModelConfig(encoder = File(dir,"encoder.onnx").path,
                 decoder = File(dir,"decoder.onnx").path, language = "hi", task = "transcribe")
+            // Decoder padding only. Keep all PCM and the Silero boundaries unchanged.
+            if (fastTrial) whisper.tailPaddings = 500
             tokens = File(dir,"tokens.txt").path
             numThreads = minOf(4,Runtime.getRuntime().availableProcessors())
         }
@@ -192,7 +195,9 @@ class SherpaTranscriber(private val dir: File) : Transcriber {
                 val raw = decode(engine,part.samples,false)
                 if (raw.isBlank()) return@collect
                 val original = TranscriptLine(part.track,raw,part.start,part.end,true)
-                if (!checkKeywords) {
+                currentCoroutineContext().ensureActive()
+                onOriginal(original)
+                if (!checkKeywords || fastTrial) {
                     emit(SpeechResult(original))
                     return@collect
                 }

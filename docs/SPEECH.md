@@ -1,5 +1,15 @@
 # Phase 5 speech trial
 
+## Phase 6 · 0.6.3 debug
+
+Test 3A on 0.6.2 showed live delays of 4028, 3778, 3560, 1761, 1456 and 1395 ms (mean 2663 ms). The owner confirmed four unchanged rechecks. See DETECTION.md for accuracy and negation errors.
+
+Settings → Speech engine → Offline model → After-call review · Debug → Fast offline trial · Debug. This opt-in trial sets Whisper tailPaddings to 500, keeps the entire VAD segment and runs once. Financial retries and fast mode are mutually exclusive. Disable fast mode to restore default padding. Both switches reset with review off or process exit. Live output and rules use the first decode immediately. Standard-mode suggestions now appear only in review. Retries can still delay subsequent turns. Review timing includes any retry.
+
+The emulator replay below now tests both modes. Fast returned 20/20 speech samples and 11/16 exact first-pass targets versus standard 9/16 (10/16 after suggestions). Fast gained one OTP and two CVV hits but lost one UPI PIN hit versus the original. Password remained 1/2 on first pass and the normal review recovered the other. No new ordinary-control terms or noise lines. Whole replay times in two runs were 7226 and 7350 ms fast versus 10814 and 10709 ms standard with retries. These include model setup and are not phone latency. Padding was selected using this small tuning set. The 400 setting dropped a sample. Independent phone validation remains necessary.
+
+Repeat Test 3A with the same consenting caller, order and speaker setup. Compare exact targets, verbs, negation, unexpected matches, dropped words and live delay. Check ordinary speech separately. Keep WAV saving off. Clear review and restore temporary settings after testing. Needs phone test.
+
 ## Phase 6 · 0.6.2 debug (needs phone test)
 
 Keep the 0.6.1 settings below. This build also joins partially spaced OTP and CVV and retries phrases with two context cues even when the verb was lost. The normal English retry still has to agree on surrounding words to suggest a sentence. If there is no correction, a single explicit credential from the English pass can appear separately as “Possible”. An unresolved phrase of up to four seconds can receive one more English pass on a 0.8× copy. This changes pitch and duration and can increase latency. No additional audio is stored. A possible term says nothing about the speaker, verb or negation. Rules still use only the original.

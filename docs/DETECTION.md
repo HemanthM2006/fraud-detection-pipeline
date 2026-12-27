@@ -34,6 +34,12 @@ Test 2C · The owner confirmed that only the remote caller read each Hindi remin
 
 Assuming the same four Test 2C prompts in order on each of two calls, eight live MIXED screenshots show OTP 1/4, PIN 0/2 and password 0/2. The intended action appeared in 7/8. The explicit negation appeared in 6/8 and was missing on both apparent PIN turns. None showed a possible match or a suggestion. This cannot validate R1 negation handling. Speaker identity, individual retry status and final review results cannot be inferred from these screens.
 
+### 0.6.2 · Test 3A
+
+Six live MIXED screenshots showed one of two exact credential targets in English (password) and one of two in Hinglish (OTP). Only three of six reminders retained explicit negation. The English password turn changed the verb. The Hinglish OTP turn lost negation and displayed an unexpected possible secret request without a caller verdict. The owner confirmed four unchanged rechecks, zero suggested lines and zero possible terms in review. Code switching alone cannot explain errors on English and Hindi controls.
+
+In 0.6.3 a mixed R1 match calls out possible loss of negation. This is an uncertainty notice. It neither infers the missing word nor changes the rule, caller attribution or policy. Recheck false matches on device.
+
 ## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.

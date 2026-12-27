@@ -16,10 +16,13 @@ import speech.SherpaTranscriber
 
 class KeywordReplayTest {
     // Synthetic benchmark only. No call fixtures, files written, or recognized text logged.
-    @Test fun syntheticKeywords() {
+    @Test fun syntheticKeywords() = replay(false)
+    @Test fun fastKeywords() = replay(true)
+
+    private fun replay(fast: Boolean) {
         assumeTrue(InstrumentationRegistry.getArguments().getString("synthetic") == "true")
         val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
-        val decoder = SherpaTranscriber(dir)
+        val decoder = SherpaTranscriber(dir,fast)
         val expected = listOf("otp","otp","pin","password","upi pin","cvv","pin","otp",null,null)
         val frames = flow {
             var ms = 0L
@@ -46,8 +49,11 @@ class KeywordReplayTest {
         val checked = mutableSetOf<Int>()
         val hints = mutableSetOf<Int>()
         val retries = mutableSetOf<Int>()
+        val live = java.util.concurrent.ConcurrentLinkedQueue<speech.TranscriptLine>()
+        val start = android.os.SystemClock.elapsedRealtime()
         runBlocking {
-            decoder.recognize(frames,true).collect { result ->
+            decoder.recognize(frames,true) { live.add(it) }.collect { result ->
+                assertEquals(result.original,live.poll())
                 assertTrue("Non-speech output",result.original.startMs >= 40000)
                 val i = ((result.original.startMs - 40000)/10000).toInt()
                 seen += i
@@ -70,9 +76,17 @@ class KeywordReplayTest {
                 }
             }
         }
-        Log.i("KeywordTrial","samples=${seen.size} retries=$retries baseline=$raw checked=$checked hints=$hints")
+        val elapsed = android.os.SystemClock.elapsedRealtime() - start
+        Log.i("KeywordTrial","fast=$fast elapsedMs=$elapsed samples=${seen.size} retries=$retries baseline=$raw checked=$checked hints=$hints")
+        assertTrue(live.isEmpty())
         assertEquals(20,seen.size)
         assertTrue(checked.containsAll(raw))
+        if (fast) {
+            assertTrue(retries.isEmpty() && hints.isEmpty())
+            assertEquals(raw,checked)
+            assertTrue(raw.size >= 11)
+            return
+        }
         assertTrue(checked.size > raw.size)
         assertTrue((hints - checked).isNotEmpty())
     }
