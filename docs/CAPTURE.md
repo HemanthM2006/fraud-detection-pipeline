@@ -31,7 +31,13 @@ Use a spare Android 11+ phone and consenting adults only. No emergency calls, fi
 1. Use a previously paired phone on trusted Wi-Fi, UPI-safe mode and a consenting test partner. Leave automatic capture off. Enable debug WAV saving for this test. Turn USB debugging off and unplug before calling.
 2. On one eligible call, choose Test audio → Mixed call audio. This manual option asks the paired helper for VOICE_CALL instead of the two separate sources. It may enable debugging. It does not route to speaker, modify automatic selection or certify separate tracks. If it fails, record the error and end the call.
 3. If audio starts, speak in turns with the screen on, lock for at least a minute and continue speaking in turns, then wake and speak again. End the call. Check Developer options went off before reconnecting. Compare the CLEAN-MIXED WAV length with elapsed time and rate both voices in each interval. Signal alone cannot establish success.
-4. In a separate trial, choose Use speaker for this call and turn on Keep screen on and dim once audio is active. Leave the call visible. Do not press Power. The screen remains on and touchable. Pause or end to restore the window. Record this result separately.
+4. In a separate trial, choose Use speaker for this call and select Dim screen & guard touches once audio is active. Leave the call visible. Do not press Power. The display stays awake. Long press Hold for call controls or use Back to restore controls and brightness.
+
+## Automatic speaker and three-minute trial
+
+1. With consent and in private, enable Boost quiet audio, Balance speaker audio and debug WAV saving. Confirm Speaker mode only after a clear speaker test. Enable Allow speaker fallback, Both voices only and Automatic audio capture. Disconnect headphones and Bluetooth audio. Disconnect USB with USB debugging off, disable Wi-Fi and leave cellular service available.
+2. Call a consenting unsaved, untrusted partner. Do not press Test audio or Speaker. Record whether speaker activates by itself and both voices are audible. If the clean method has failed previously, this checks startup with Wi-Fi off, not handover from a running clean method.
+3. In the extended trial, note the captured time on entering the guard. Wait for at least another 03:00 of captured audio. Speak in turns at the beginning, middle and end. Check one tap leaves controls guarded. Use Back or hold to return, then hang up. Compare wall time with WAV length and logs because the counter excludes blocked frames. Confirm brightness restoration and rate both voices. Disable automatic capture, speaker fallback and WAV saving after testing.
 
 ## Automatic trial and failure cases
 

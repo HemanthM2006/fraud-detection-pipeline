@@ -17,3 +17,10 @@ foreach ($name in $hashes.Keys) {
     if ((Get-FileHash -LiteralPath $file).Hash -ne $hashes[$name]) { throw "Invalid checksum for $name" }
     Write-Output "Verified $name"
 }
+$vad = Join-Path $folder 'silero_vad.onnx'
+$digest = '9E2449E1087496D8D4CABA907F23E0BD3F78D91FA552479BB9C23AC09CBB1FD6'
+if (!(Test-Path $vad) -or (Get-FileHash $vad).Hash -ne $digest) {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx' -OutFile $vad
+}
+if ((Get-FileHash $vad).Hash -ne $digest) { throw 'Silero checksum mismatch' }
+Write-Output 'Verified Silero VAD'

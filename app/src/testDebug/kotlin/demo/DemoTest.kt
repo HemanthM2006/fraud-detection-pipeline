@@ -4,6 +4,13 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class DemoTest {
+    @Test fun lockAndMicrophoneLossOverrideActiveCapture() {
+        val active = "Speaker mode · Audio active"
+        assertTrue(captureStatus(active,true,false,null).startsWith("Not protected"))
+        assertTrue(captureStatus(active,false,true,null).startsWith("Not protected"))
+        assertEquals(active,captureStatus(active,false,false,null))
+        assertEquals("Not protected",captureStatus(active,false,false,"Not protected"))
+    }
     @Test fun mixedCallMustBeAnIndependentRequest() {
         assertFalse(Request("call").mixedHelper)
         assertThrows(IllegalArgumentException::class.java) { Request("call",speaker=true,mixedHelper=true) }

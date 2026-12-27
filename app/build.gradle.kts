@@ -11,16 +11,20 @@ android {
         applicationId = "com.scamcallguard"
         minSdk = 30
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 9
+        versionName = "0.6.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".demo" } }
     buildFeatures { buildConfig = true; compose = true }
     testOptions.unitTests.all { it.useJUnitPlatform() }
+    // Share scoring between JVM tests and the instrumented test APK only.
+    sourceSets.getByName("androidTest").kotlin.srcDir("src/replayTest/kotlin")
+    sourceSets.maybeCreate("testDebug").kotlin.srcDir("src/replayTest/kotlin")
 }
 
 dependencies {
+    implementation(files(rootProject.layout.buildDirectory.file("sherpa.aar")).builtBy(":testkit:fetchSherpa"))
     listOf("telecom", "capture", "stt", "detect", "guard", "data").forEach {
         implementation(project(":$it"))
     }

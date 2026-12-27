@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Scam Call Guard · Phase 5 speech trial</title>
+<style>
+body{font:17px/1.55 system-ui;background:#f4f7fc;color:#122649;max-width:920px;margin:4vh auto;padding:20px}
+header,section{background:white;padding:22px;border-radius:20px;margin:16px 0}
+header{background:#102651;color:white}h1,h2,p{margin:.35em 0}h1{line-height:1.2}
+small{font-weight:bold;letter-spacing:.08em}li{margin-bottom:8px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #d8e2f3}table{width:100%;border-collapse:collapse}
+input{width:64px;padding:6px;font:inherit}output{font-weight:bold}label{display:block;padding:8px}
+@media print{section{break-inside:avoid}header{color:#122649}}
+</style>
+<header><small>SCAM CALL GUARD / PHASE 5</small>
+<h1>Offline speech trial</h1>
+<p>OnePlus 6T · Android 11 · Speaker mode · MIXED</p>
+<p>Speech only. No scam detection. Normalizer unverified.</p></header>
+<section><h2>Clip R · Recorded speech</h2>
+<p><strong>Listener rating</strong> — Many words missed in the first minute. From about 81 seconds the sentence openings were clear, with roughly one or two words missed per section. No numeric accuracy score supplied.</p>
+<table>
+<tr><th>Consented WAV</th><td>197.14 seconds · mono PCM16 · 16 kHz</td></tr>
+<tr><th>Original replay</th><td>32 final MIXED lines in 73.599 seconds. The listener rating above applies to this run.</td></tr>
+<tr><th>Updated replay</th><td>35 final MIXED lines in 62.943 seconds. Processing took 14.5% less time. Accuracy still needs review.</td></tr>
+<tr><th>Original first output interval</th><td>9.19–12.454 seconds into the recording</td></tr>
+<tr><th>Volume</th><td>RMS 311 over seconds 0–60 and 812 over seconds 81–197. These levels combine both voices and background sound.</td></tr>
+<tr><th>Silence, constant input and seeded noise</th><td>Zero lines from each 10-second fixture. This covers the tested inputs only.</td></tr>
+<tr><th>Separate missed-word rates</th><td>Unknown for Clip R. No reference counts per person. No speaker identities inferred.</td></tr>
+</table><p>Replay time measures processing speed. Live delay is measured separately from segment end to result display preparation.</p></section>
+<section><h2>Original live call</h2>
+<p>The latest scripted call produced four final MIXED segments. Delays were 4660, 2547, 2697 and 3278 ms, averaging 3296 ms. The fourth line was absent from the screenshots. Its wording cannot be scored. The two rehearsals were excluded.</p>
+<p>Approximate matches against the assigned turns were 16 of 20 for you and 7 of 10 visible words for the caller. Differences include substitutions. Exact omission rates remain unknown.</p></section>
+<section><h2>Updated live call · 27 December 2026</h2>
+<p>On the OnePlus 6T with Wi-Fi off, Speaker mode showed active audio and no detection. The owner rated accuracy 8/10, found speed acceptable for both readers and reported accessible controls and no interruptions or errors. The readers paused to check results.</p>
+<table>
+<tr><th>Final MIXED result</th><th>Original delay</th><th>Retest delay</th></tr>
+<tr><td>1</td><td>4660 ms</td><td>1869 ms</td></tr>
+<tr><td>2</td><td>2547 ms</td><td>1584 ms</td></tr>
+<tr><td>3</td><td>2697 ms</td><td>1665 ms</td></tr>
+<tr><td>4</td><td>3278 ms</td><td>1717 ms</td></tr>
+<tr><th>First four mean</th><td>3295.5 ms</td><td>1708.75 ms</td></tr>
+</table>
+<p>Mean delay from segment end to result fell 48.1% across the four scripted turns. Results 2–4 matched the live display. The owner confirmed all six logged results appeared in the after-call review. The last two covered extra conversation and took 1170 and 1056 ms. All six averaged 1510.2 ms.</p>
+<p>The owner reported all four prompts present, 0/20 omissions for each reader and no perceived substitutions. Some displayed words differed from the script. Exact substitutions and insertions remain unverified. Additional speech was excluded from the scripted counts. This single trial does not establish general accuracy.</p></section>
+<section><h2>Live call worksheet</h2>
+<p>Before the call, enable After-call review · Debug under Speech engine. Return there after hanging up and open Review last call. Wait for queued speech to finish. Clear the review after scoring.</p>
+<p>With consent, take turns in the order below. Say each line once. Wait for the final MIXED line before continuing. Only count a word as missed if it was omitted. Count spelling variations that sound the same as present. Record replacements separately when rating quality.</p>
+<ol>
+<li><b>You</b> · Aaj subah maine ghar par chai banayi aur nashta kiya.</li>
+<li><b>Caller</b> · Kal shaam hum sab park mein thodi der ghoomne gaye.</li>
+<li><b>You</b> · Mere dost ne mujhe aaj ek bahut achhi kahani sunayi.</li>
+<li><b>Caller</b> · Aaj raat hum ghar par milkar khana banayenge aur khayenge.</li>
+</ol>
+<p>Each person has 20 words. Use these denominators only if both lines were read exactly. The assigned turns establish who spoke. The app labels every line MIXED.</p>
+<label>Your missed words <input type="number" min="0" max="20" step="1"> <output>Pending</output></label>
+<label>Caller’s missed words <input type="number" min="0" max="20" step="1"> <output>Pending</output></label>
+<p>These percentages measure omissions only. Counts stay on this page until it closes. Share only counts and an overall rating.</p>
+</section>
+<script>
+for(const box of document.querySelectorAll('input'))box.oninput=()=>{
+const n=box.valueAsNumber
+box.nextElementSibling.textContent=box.validity.valid&&Number.isInteger(n)?n+'/20 · '+(5*n)+'% missed':'Pending'
+}
+</script>
+</html>

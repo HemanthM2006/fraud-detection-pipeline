@@ -117,11 +117,15 @@ import phone.*
     Panel {
         Line("Boost quiet audio","Up to 4× for microphone and speaker recordings. May amplify room noise. Call volume stays the same.",
             checked=prefs[AudioKeys.boost] == true) { update { it[AudioKeys.boost] = it[AudioKeys.boost] != true } }
-        Line("Automatic audio capture","Uses confirmed methods in order on eligible calls. No scam detection.",
+        Line("Balance speaker audio","Lift quieter passages in speaker recordings. Can also raise room noise. Does not change call volume.",
+            checked=prefs[AudioKeys.balance] == true) { update { it[AudioKeys.balance] = it[AudioKeys.balance] != true } }
+        Line("Automatic audio capture","Uses confirmed methods on eligible calls. Speech enables local rules.",
             checked=enabled) {
             update { it[AudioKeys.enabled] = !enabled }
             if (enabled) lines.firstOrNull { it.active }?.let { app.controller.pause(it.id) }
         }
+        Line("Both voices only","Skip Your voice on automatic calls. If Clean capture is unavailable, use confirmed Speaker mode with permission or stop.",
+            checked=prefs[AudioKeys.both] == true) { update { it[AudioKeys.both] = it[AudioKeys.both] != true } }
         Line("Allow speaker fallback","May play the other person aloud. Only after a passing speaker test.",
             checked=prefs[AudioKeys.speaker] == true) { update { it[AudioKeys.speaker] = it[AudioKeys.speaker] != true } }
         if (BuildConfig.DEBUG) Line("Save debug WAV files","Stores each channel privately for new sessions. Obtain consent first.",
@@ -140,6 +144,7 @@ import phone.*
     Badge(status,Risk.Paused)
     if (running) {
         Action("Pause protection",true,"pause") { controller.pause(id) }
+        SpeechPreview()
     } else if (!controller.isPaused(id)) {
         Action("Test audio",true,"mic") { choose = true }
     }
@@ -147,7 +152,7 @@ import phone.*
         title={Label("Test audio",20,bold=true)},
         text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Label("Get consent first. Both people should speak now. Speaker mode plays the call aloud. No detection.")
+                Label("Get consent first. Both people should speak now. Speaker mode plays the call aloud. Three-second tests skip detection.")
                 if (BuildConfig.DEBUG) Label("If debug WAV saving is on, audio is stored privately.",14,sub)
                 EngineId.entries.forEach { engine ->
                     Line(engine.label,"Test 3 seconds") {

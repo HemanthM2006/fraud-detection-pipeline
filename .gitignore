@@ -8,5 +8,6 @@ local.properties
 .env
 .env.*
 *.wav
+*.transcript.*
 *.apk
 *.aab
