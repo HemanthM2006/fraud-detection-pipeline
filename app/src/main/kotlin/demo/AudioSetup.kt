@@ -144,6 +144,7 @@ import phone.*
     Badge(status,Risk.Paused)
     if (running) {
         Action("Pause protection",true,"pause") { controller.pause(id) }
+        SpeechPreview()
     } else if (!controller.isPaused(id)) {
         Action("Test audio",true,"mic") { choose = true }
     }

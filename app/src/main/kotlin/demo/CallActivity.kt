@@ -92,6 +92,7 @@ class CallActivity : ComponentActivity() {
         Label("Speaker audio captured",16,muted,center=true)
         Label("%02d:%02d".format(seconds / 60,seconds % 60),36,Color.White,numeric=true)
         Label(status,14,muted,center=true)
+        SpeechPreview(guarded=true)
         Spacer(Modifier.height(40.dp))
         Box(Modifier.clip(round).background(Color(0xff19222f))
             .combinedClickable(onLongClickLabel="Show call controls",onLongClick=unlock,onClick={ hint = true })

@@ -15,8 +15,10 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import phone.*
+import speech.SpeechMode
 
 object AudioKeys {
+    val speech = stringPreferencesKey("speechEngine")
     val both = booleanPreferencesKey("automaticBothVoices")
     val balance = booleanPreferencesKey("levelMixedPassages")
     val mixedResult = stringPreferencesKey("manualMixedResult")
@@ -92,8 +94,26 @@ data class Request(val id: String, val test: EngineId? = null, val speaker: Bool
                    val mixedHelper: Boolean = false) {
     init { require(!mixedHelper || (!speaker && test == null)) }
 }
+internal fun captureStatus(audio: String, lock: Boolean, mute: Boolean, error: String?) = when {
+    lock -> "Not protected · Screen locked or off"
+    mute -> "Not protected · Android silenced the microphone"
+    else -> error ?: audio
+}
+
 class ProtectionController(private val app: GuardApp) {
-    val status = MutableStateFlow("Capture off · No scam detection")
+    private val audioStatus = MutableStateFlow("Capture off · No scam detection")
+    private val speechError = MutableStateFlow<String?>(null)
+    private val locked = MutableStateFlow(false)
+    private val silenced = MutableStateFlow(false)
+    private val recent = MutableStateFlow<List<String>>(emptyList())
+    val transcript = recent.asStateFlow()
+    @Volatile private var live: LiveSpeech? = null
+    val status = combine(audioStatus,locked,silenced,speechError,::captureStatus)
+        .stateIn(app.scope,SharingStarted.Eagerly,audioStatus.value)
+    fun screenChanged() {
+        locked.value = running.value && app.lockedForSpeech()
+        if (locked.value) live?.reset()
+    }
     val running = MutableStateFlow(false)
     val speakerSession = MutableStateFlow<String?>(null)
     val capturedSeconds = MutableStateFlow(0L)
@@ -111,7 +131,7 @@ class ProtectionController(private val app: GuardApp) {
                 if (id == activeId) return@collect
                 activeId = id
                 stopCapture()
-                status.value = "Capture off · No scam detection"
+                audioStatus.value = "Capture off · No scam detection"
                 if (id != null && id !in paused) {
                     app.scope.launch {
                         val p = runCatching { app.settings.data.first() }.getOrNull()
@@ -138,7 +158,7 @@ class ProtectionController(private val app: GuardApp) {
         val policy = app.scope.launch {
             app.settings.data.map {
                 listOf(it[Keys.enabled], it[Keys.hidden], it[Keys.unsaved], it[Keys.trusted], it[AudioKeys.speaker],
-                    it[AudioKeys.wav], it[AudioKeys.enabled], it[AudioKeys.boost], it[AudioKeys.both], it[AudioKeys.balance],
+                    it[AudioKeys.wav], it[AudioKeys.enabled], it[AudioKeys.boost], it[AudioKeys.both], it[AudioKeys.balance], it[AudioKeys.speech],
                     EngineId.entries.map { id -> request?.test == null && it[AudioKeys.confirmed(id)] == true })
             }.distinctUntilChanged().drop(1).collect {
                 if (request?.id == id && owner.isActive) {
@@ -154,13 +174,17 @@ class ProtectionController(private val app: GuardApp) {
     }
 
     private fun report(text: String) {
-        status.value = text
+        audioStatus.value = text
         Log.w("Guard",text)
     }
     private fun stopCapture() {
         speakerSession.value = null
         request = null
         run?.cancel()
+        recent.value = emptyList()
+        locked.value = false
+        silenced.value = false
+        speechError.value = null
         running.value = false
         app.stopService(Intent(app,AudioService::class.java))
     }
@@ -168,7 +192,7 @@ class ProtectionController(private val app: GuardApp) {
     fun pause(id: String) {
         if (id !in paused) paused.add(id)
         stopCapture()
-        status.value = if (app.bridge.armed) "Paused · Always armed remains on" else "Paused for this call"
+        audioStatus.value = if (app.bridge.armed) "Paused · Always armed remains on" else "Paused for this call"
     }
     fun start(next: Request) {
         if (Session.lines.value.candidate() != next.id || next.id in paused || running.value) return
@@ -181,7 +205,8 @@ class ProtectionController(private val app: GuardApp) {
             return report("Enable notifications for audio capture")
         request = next
         running.value = true
-        status.value = "Preparing audio · No scam detection"
+        screenChanged()
+        audioStatus.value = "Preparing audio · No scam detection"
         try { app.startForegroundService(Intent(app,AudioService::class.java)) }
         catch (e: Exception) { unavailable(e) }
     }
@@ -213,6 +238,8 @@ class ProtectionController(private val app: GuardApp) {
                 if (request === next) {
                     speakerSession.value = null
                     running.value = false
+                    locked.value = false
+                    silenced.value = false
                     request = null
                 }
                 service.stopSelfResult(startId)
@@ -275,6 +302,8 @@ class ProtectionController(private val app: GuardApp) {
         val boost = p[AudioKeys.boost] == true
         val gates = mutableMapOf<EngineId, MicGate>()
         fun gate(id: EngineId) = MicGate(test != null) { blocked ->
+            silenced.value = blocked
+            if (blocked) live?.reset()
             if (BuildConfig.DEBUG) {
                 val state = ActivityManager.RunningAppProcessInfo()
                 ActivityManager.getMyMemoryState(state)
@@ -282,7 +311,7 @@ class ProtectionController(private val app: GuardApp) {
                 Log.i("Guard","Mic blocked=$blocked interactive=$interactive importance=${state.importance}")
             }
             if (Session.lines.value.candidate() == next.id) report(id.label + if (blocked)
-                " · Android paused microphone · Wake screen" else " · Microphone resumed after gap · No detection")
+                " · Not protected · Android paused microphone" else " · Not protected · Microphone resumed after gap")
         }.also { gates[id] = it }
         val selector = EngineSelector(listOf(
             CleanEngine(bridge) { ready(EngineId.CLEAN) && bridge.paired },
@@ -297,10 +326,16 @@ class ProtectionController(private val app: GuardApp) {
         var mixedFrames = 0L
         var speakerFrames = 0L
         capturedSeconds.value = 0
+        val mode = SpeechMode.entries.find { it.name == p[AudioKeys.speech] } ?: SpeechMode.OFF
+        val speech = if (mode != SpeechMode.OFF && test == null)
+            LiveSpeech(app,mode,currentCoroutineContext().job,recent,speechError,call.stillEligible) else null
+        live = speech
         try {
             selector.collect(call,test != null,started = { engine ->
+                silenced.value = false
+                speech?.reset()
                 previous = if (reasons.isEmpty()) "" else reasons.joinToString(" · ") + " → "
-                status.value = previous + label(engine) + " · Speak now. Checking signal…"
+                audioStatus.value = previous + label(engine) + " · Speak now. Checking signal…"
             },failed = { failure ->
                 success = null
                 val message = label(failure.engine) + ": " + failure.message
@@ -314,7 +349,7 @@ class ProtectionController(private val app: GuardApp) {
                 success = engine
                 if (engine == EngineId.SPEAKER && test == null && call.stillEligible())
                     speakerSession.value = next.id
-                status.value = previous + label(engine) + " · " +
+                audioStatus.value = previous + label(engine) + " · " +
                     if (test == null) "Audio active · No detection" else AudioKeys.PASS
             }) { engine,frame ->
                 if (mixed) {
@@ -323,13 +358,16 @@ class ProtectionController(private val app: GuardApp) {
                 }
                 if (engine == EngineId.SPEAKER && Session.audio.value?.route != CallAudioState.ROUTE_SPEAKER)
                     error("Speaker disconnected")
-                if (status.value.startsWith("Audio interrupted"))
-                    status.value = engine.label + " · Audio resumed after interruption · No detection"
+                if (audioStatus.value.startsWith("Audio interrupted"))
+                    audioStatus.value = engine.label + " · Audio resumed after interruption · No detection"
                 sink.write(engine,frame)
+                if (!locked.value && !silenced.value) speech?.accept(frame)
                 if (engine == EngineId.SPEAKER && ++speakerFrames % 50L == 0L)
                     capturedSeconds.value = speakerFrames / 50
             }
         } finally {
+            speech?.close()
+            live = null
             sink.close()
             if (mixed && success == EngineId.CLEAN) withContext(NonCancellable) {
                 val elapsed = SystemClock.elapsedRealtime() - checkNotNull(firstMixedMs)
@@ -359,6 +397,17 @@ class ProtectionController(private val app: GuardApp) {
 }
 
 class AudioService : Service() {
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = controller.screenChanged()
+    }
+    override fun onCreate() {
+        super.onCreate()
+        registerReceiver(screen,IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
+    }
     private var notices: Job? = null
     private var work: Job? = null
     private val controller get() = (application as GuardApp).controller
@@ -379,11 +428,20 @@ class AudioService : Service() {
             notices?.cancel()
             notices = (application as GuardApp).scope.launch {
                 controller.status.collect { text ->
-                    if (controller.running.value) manager.notify(73,note.setContentText(text).build())
+                    if (controller.running.value) manager.notify(73,note
+                        .setPublicVersion(Notification.Builder(this@AudioService,"capture")
+                            .setSmallIcon(applicationInfo.icon).setContentTitle("Not protected")
+                            .setContentText("Unlock to check call audio · No scam detection").build())
+                        .setContentText(text).build())
                 }
             }
         } catch (e: Exception) { controller.unavailable(e); stopSelfResult(startId) }
         return START_NOT_STICKY
     }
-    override fun onDestroy() { notices?.cancel(); work?.cancel(); super.onDestroy() }
+    override fun onDestroy() {
+        unregisterReceiver(screen)
+        notices?.cancel()
+        work?.cancel()
+        super.onDestroy()
+    }
 }

@@ -128,6 +128,7 @@ class PhoneActivity : ComponentActivity() {
             page = when(page) {
                 Page.Picker -> picker
                 Page.Pair -> Page.Voice
+                Page.Speech -> Page.Settings
                 Page.Voice,Page.Trusted,Page.Permissions,Page.Role,Page.Family -> if (p[Keys.setup] == true) Page.Settings else Page.Welcome
                 else -> Page.Recents
             }
@@ -264,6 +265,7 @@ class PhoneActivity : ComponentActivity() {
                                         Action("Continue") { page = if (dialer) Page.Voice else Page.Family }
                                     }
                                     Page.Voice, Page.Pair -> AudioSetup(dest,p,version,::ask,::launch,{page=it},::update)
+                                    Page.Speech -> SpeechSetup(p,::update)
                                     Page.Family -> {
                                         Heading("Optional family contact","Stored locally. SMS alerts are unavailable.")
                                         Label(p[Keys.family] ?: "No contact selected")
@@ -279,6 +281,7 @@ class PhoneActivity : ComponentActivity() {
                                         Panel {
                                             Line(mode,"Choose Full or Lite","call","chevron_right") { page = Page.Role }
                                             Line("Voice self-test","Capture methods and pairing","mic","chevron_right") { page = Page.Voice }
+                                            Line("Speech engine",speech.SpeechMode.entries.find { it.name == p[AudioKeys.speech] }?.label ?: "Off","mic","chevron_right") { page = Page.Speech }
                                             Line("Permissions","Review phone access","settings","chevron_right") { page = Page.Permissions }
                                             Line("Android default apps","Restore your previous phone app","call") {
                                                 launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
@@ -293,10 +296,7 @@ class PhoneActivity : ComponentActivity() {
                                             Line("Trusted numbers","Never analysed","shield","chevron_right") { page = Page.Trusted }
                                             Line("Family contact",p[Keys.family] ?: "Optional","contacts","chevron_right") { page = Page.Family }
                                         }
-                                        SectionTitle("Transcript retention · No transcripts yet")
-                                        Choices(listOf("1 day","7 days","Never"),p[Keys.retention] ?: "7 days") { value ->
-                                            update { it[Keys.retention] = value }
-                                        }
+                                        Label("Live transcripts are not saved.",14,sub)
                                         SectionTitle("Theme")
                                         Choices(listOf("System","Light","Dark"),p[Keys.theme] ?: "System") { theme(it) }
                                         Label("Research prototype. No scam detection.",14,sub)
