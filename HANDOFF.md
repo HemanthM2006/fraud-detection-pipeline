@@ -1,20 +1,20 @@
 # Account handoff · Scam Call Guard
-**27 December 2026, 19:36 IST · Resume at phone check 3**
+**27 December 2026, 19:56 IST · Final rehearsal**
 
 Open C:\WorkSpace\scam-call-guard-android on the same PC. Local branch sprint/measurement. User finalized 0.6.3 Fast. No production code, rule, model or default changes. On December 28 at 08:00 IST stop all work except rehearsal. Presentation 11:00 IST. Check the local clock first.
 
 ## Immediate next action
 
-The user has received check 3 instructions. No results yet. If they report reconnecting, read only the latest GuardSpeech final MIXED timing entries and compare with their observations. Never read or rerun WAVs. The previous 19:33 OTP call is already scored. Logs provide timing, not the warning text. Ask for the human observation if needed. No phone numbers, private screenshots or transcripts in reports. Guide one check at a time.
+All six checks complete. Five passed, including check 1 on retry. Check 2 failed for consistency. Rehearse the three-minute script in root DEMO.md and use its results card if the call fails. Never read or rerun WAVs. No phone numbers, private screenshots or transcripts in reports.
 
 | Live check | Result |
 |---|---|
 | 1. Delay | PASS on retry. Fast, 857 / 757 / 674 ms, mean 763 ms on three OTP requests, below 1,500 ms. Initial 19:16 attempt failed due to accessibility. |
 | 2. Request | FAIL for consistency. Possible secret request displayed on attempts 1 and 3. OTP misrecognized on 2. Two of three warnings, only one exact full sentence. |
-| 3. Harmless speech | Pending. Three sentences in PHONE_CHECKS.md. Record fresh transcript and warning separately per line. |
-| 4. Hang-up | Pending. Live capture and updates must stop. In-memory review can remain. |
-| 5. Next-call reset | Pending. Check no old transcript or warning. |
-| 6. Offline operation | Pending. Wi-Fi and mobile data off, cellular voice on. Check fresh offline transcript. |
+| 3. Harmless speech | PASS. User confirmed fresh transcripts for 3/3 lines and warnings for 0/3. |
+| 4. Hang-up | PASS. User saw the live indicator stop and no new transcript lines after hang-up. |
+| 5. Next-call reset | PASS. User confirmed the previous transcripts, warnings and after-call review cleared. |
+| 6. Offline operation | PASS. User confirmed fresh text with Wi-Fi and mobile data off, no warnings or errors. Live MIXED delay 693 ms. |
 
 If Android reports “Enable accessibility” despite the toggle being on, check bound and crashed services. At 19:16 the service had crashed. User switched accessibility off and on while idle and kit.VoiceService was confirmed bound at 19:21. Recheck Fast after process restart. Keep WAV saving off. Never uninstall, clear app data or replace the installed APK. No new install needed.
 

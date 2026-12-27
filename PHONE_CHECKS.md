@@ -18,8 +18,16 @@ Have your friend call. Answer and choose **Test audio → Use speaker for this c
 The screenshots showed the warning on attempts 1 and 3. Attempt 2 missed OTP. Ask your friend to say “Please share your OTP.” Pause. Pass if the line appears and the app shows a possible secret request. Never provide a code.
 </details>
 
-<details open>
-<summary>3 · Harmless line · Untested</summary>
+<details>
+<summary>3 · Harmless speech · PASS, 3/3</summary>
+
+27 Dec · User observations
+
+| Line | Fresh transcript | Warning |
+|---|---|---|
+| 1 | Yes | No |
+| 2 | Yes | No |
+| 3 | Yes | No |
 
 Ask your friend to say each line once, five seconds apart. Record a pass only for a fresh transcript without a warning. Missing output is a failure. Report the three outcomes without sharing the caller number.
 
@@ -29,19 +37,25 @@ Ask your friend to say each line once, five seconds apart. Record a pass only fo
 </details>
 
 <details>
-<summary>4 · Hang-up · Untested</summary>
+<summary>4 · Hang-up · PASS</summary>
+
+27 Dec · User confirmed the live indicator stopped and no new transcript lines appeared after hang-up.
 
 End the call. Pass if the live indicator stops and no more live lines appear. The optional after-call review may remain in memory.
 </details>
 
 <details>
-<summary>5 · Next-call reset · Untested</summary>
+<summary>5 · Next-call reset · PASS</summary>
+
+27 Dec · User confirmed the previous transcripts, warnings and after-call review cleared on the next call with Wi-Fi and mobile data off.
 
 Before the next call, turn off Wi-Fi and mobile data. Leave cellular voice on. Have the same friend call again. Pass if there is no old transcript or warning and the previous review clears.
 </details>
 
 <details>
-<summary>6 · Offline operation · Untested</summary>
+<summary>6 · Offline operation · PASS, 693 ms</summary>
+
+27 Dec · User confirmed a fresh live transcript with Wi-Fi and mobile data off. No warnings or errors. Displayed MIXED delay was 693 ms. Call ended and connectivity restored.
 
 With both data connections still off, start speaker capture again. Say “We can meet after lunch.” Pass if a new live transcript appears. End the call. Restore your usual connectivity. If carrier voice is unavailable with data off, leave untested.
 </details>

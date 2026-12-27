@@ -123,3 +123,11 @@ Step 5. SUMMARY.md and SUMMARY.pdf completed. Single-page PDF rendered and visua
 Rehearsal 27 Dec 19:16 IST. Check 1 capture FAILED. No live delay samples (n=0). Guard logged Not protected · Enable accessibility at 19:16:33 and 19:16:37. Android listed the service as enabled but crashed. Rebind and recheck. Checks 2–6 pending.
 27 Dec 19:33 IST OnePlus Fast live rehearsal after accessibility recovery. Check 1 PASS retry. Three final MIXED Sherpa log delays match screenshots, 857/757/674 ms, mean 762.7 ms. Check 2 FAIL for consistency. Screenshots show possible secret request on 1 and 3, missed OTP on 2. Checks 3–6 pending.
 Account switch 27 Dec 19:36 IST. Read HANDOFF.md first. Next action is check 3, harmless speech. Checks 1 and 2 recorded above. Held-out authorization exhausted. Production unchanged.
+
+27 Dec 19:41 IST · Check 3 PASS. User confirmed a fresh transcript and no warning for each of three scripted harmless lines during the live call. Checks 4–6 pending.
+
+27 Dec 19:46 IST · Check 4 PASS. User confirmed the live indicator stopped and no new transcript lines appeared after hang-up. Checks 5 and 6 pending.
+
+27 Dec 19:53 IST · Check 5 PASS. User confirmed the previous transcripts, warnings and after-call review cleared on the next call. Cellular voice remained connected with Wi-Fi and mobile data off. Check 6 pending.
+
+27 Dec 19:56 IST · Check 6 PASS. User confirmed fresh live text with both data connections off and no warnings or errors. Displayed MIXED delay 693 ms. Call ended and connectivity restored. All six checks complete, five passed including check 1 on retry. Check 2 failed for consistency with warnings on 2/3 requests. Next step is the three-minute rehearsal in root DEMO.md.
