@@ -18,6 +18,9 @@ android {
     buildTypes { getByName("debug") { applicationIdSuffix = ".demo" } }
     buildFeatures { buildConfig = true; compose = true }
     testOptions.unitTests.all { it.useJUnitPlatform() }
+    // Share scoring between JVM tests and the instrumented test APK only.
+    sourceSets.getByName("androidTest").kotlin.srcDir("src/replayTest/kotlin")
+    sourceSets.maybeCreate("testDebug").kotlin.srcDir("src/replayTest/kotlin")
 }
 
 dependencies {

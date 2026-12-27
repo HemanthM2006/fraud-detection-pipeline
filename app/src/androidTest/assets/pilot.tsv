@@ -1,0 +1,16 @@
+request	otp	-
+advice	otp	never
+request	otp	-
+advice	otp	mat
+request	upi pin	-
+advice	upi pin	mat
+request	password	-
+advice	password	mat
+request	cvv,card number	-
+request	anydesk	-
+request	gift card,bitcoin	-
+request	account number,aadhaar,pan	-
+request	fee	-
+request	block	-
+benign	-	-
+benign	-	-

@@ -13,6 +13,40 @@ import org.junit.*
 import speech.*
 
 class SpeechReplayTest {
+    private fun report(message: String) {
+        Log.i("GuardReplay",message)
+        InstrumentationRegistry.getInstrumentation().sendStatus(0,android.os.Bundle().apply {
+            putString(android.app.Instrumentation.REPORT_KEY_STREAMRESULT,"\n$message\n")
+        })
+    }
+
+    // Independent of the model. Review the private draft before promoting it to a score file.
+    @Test fun pilotDraft() {
+        val args = InstrumentationRegistry.getArguments()
+        val alias = args.getString("pilot")
+        Assume.assumeTrue(alias != null)
+        require(alias in listOf("AB1","AB2","CD1","CD2"))
+        val split = if (alias!!.startsWith("AB")) "tune" else "heldout"
+        val name = requireNotNull(args.getString("fixture"))
+        require(name.matches(Regex("[0-9]+-SPEAKER-MIXED[.]wav")))
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val dir = File(inst.targetContext.filesDir,"audio-tests")
+        val reference = inst.context.assets.open("pilot.tsv").bufferedReader().use { it.readLines() }
+        require(reference.size == 16)
+        val pcm = ByteBuffer.wrap(decodeWave(File(dir,name).readBytes()))
+            .order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        val draft = PilotTiming.draft(pcm,reference)
+        val file = File(dir,"$name.$split.tsv.draft")
+        check(file.createNewFile()) { "Draft already exists" }
+        file.writeText(draft.joinToString("\n",postfix="\n"))
+        report("Pilot $alias split=$split draft rows=${draft.size}. Check timing before scoring.")
+        // Display only timing ranges, never reference words or transcript text.
+        report(draft.mapIndexed { i, row ->
+            val (start, end) = row.split('\t')
+            "${i+1}=$start-$end"
+        }.joinToString(" "))
+    }
+
     @Test fun originalNonSpeechRegression() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         Assume.assumeTrue(Models.hashes.keys.all { File(app.filesDir,it).isFile })
@@ -30,14 +64,29 @@ class SpeechReplayTest {
 
     // Only run when the operator explicitly supplies the consented local recording.
     @Test fun localReplay() {
+        Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("pilot") == null)
         val name = InstrumentationRegistry.getArguments().getString("fixture")
         Assume.assumeTrue(name != null)
-        require(name!!.matches(Regex("[0-9]+-SPEAKER-MIXED.wav")))
+        require(name!!.matches(Regex("[0-9]+-SPEAKER-MIXED[.]wav")))
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = app.filesDir
         val output = File(app.cacheDir,"review.transcript.tsv")
-        output.delete()
-        val decoder = SherpaTranscriber(dir)
+        val args = InstrumentationRegistry.getArguments()
+        val split = args.getString("score")
+        require(split == null || split == "tune" || split == "heldout")
+        val mode = args.getString("mode") ?: "standard"
+        require(mode == "standard" || mode == "fast")
+        val assigned = listOf("tune","heldout").filter { File(dir,"audio-tests/$name.$it.tsv").exists() }
+        require(listOf("tune","heldout").none { File(dir,"audio-tests/$name.$it.tsv.draft").exists() }) {
+            "Review draft before running replay"
+        }
+        require(assigned == listOfNotNull(split)) { "Missing, conflicting or wrong split annotation" }
+        val labels = split?.let { File(dir,"audio-tests/$name.$it.tsv").readLines() }
+        if (labels == null && output.exists()) check(output.delete()) { "Cannot clear old review" }
+        val live = args.getString("liveMs")?.split(',')?.map { it.toLong() }.orEmpty()
+        require(live.isEmpty() || (mode == "fast" && labels != null)) { "Pilot live delays belong to fast only" }
+        val results = mutableListOf<TranscriptLine>()
+        val decoder = SherpaTranscriber(dir,fastTrial = mode == "fast")
         runBlocking {
             val random = kotlin.random.Random(42)
             for (kind in listOf("silence","constant","noise")) {
@@ -62,23 +111,32 @@ class SpeechReplayTest {
             val frames = flow {
                 var time = 0L
                 while (pcm.hasRemaining()) {
-                    emit(AudioFrame(Track.MIXED,ShortArray(320).also { pcm.get(it) },time))
+                    val samples = ShortArray(320)
+                    pcm.get(samples,0,minOf(samples.size,pcm.remaining()))
+                    emit(AudioFrame(Track.MIXED,samples,time))
                     time += 20
                 }
             }
             val start = SystemClock.elapsedRealtime()
             var count = 0
-            output.bufferedWriter().use { out ->
+            val writer = if (labels == null) output.bufferedWriter() else null
+            writer.use { out ->
                 decoder.transcribe(frames).collect { line ->
                     check(line.speaker == Track.MIXED && line.isFinal && line.endMs - line.startMs in 1..8000)
-                    out.appendLine("${line.startMs}\t${line.endMs}\t${line.text}")
+                    if (out != null) out.appendLine("${line.startMs}\t${line.endMs}\t${line.text}")
+                    else results += line
                     count++
                     Log.i("GuardReplay","MIXED segment=$count endMs=${line.endMs} elapsedMs=${SystemClock.elapsedRealtime()-start}")
                 }
             }
             val ms = SystemClock.elapsedRealtime()-start
             Log.i("GuardReplay","done lines=$count ms=$ms msPer10s=${(ms*10/seconds).toLong()}")
-            check(count > 0) { "No speech detected on positive control" }
+            if (labels == null) check(count > 0) { "No speech detected on positive control" }
+            else {
+                val score = ReplayScore.report(labels,(pcm.limit()*1000L + RATE-1)/RATE,results,live)
+                report("split=$split mode=$mode $score")
+                if (count == 0) report("No speech detected. Check scored drops and audio.")
+            }
         }
     }
 }
