@@ -34,6 +34,13 @@ The original Compose UI test dependency selected an Espresso version that called
 - Android UI automation temporarily disconnected accessibility on this AVD. A single rebind can now resume after releasing the old recorder. Persistent disconnection fails visibly and requires a new signal test. Use adb screencap and service diagnostics instead of uiautomator dump during audio trials.
 - Safe-mode cleanup is attempted after failure, pause and end. If Android kills the process during debugging, the recovery marker is checked at the next launch. Verify the three switches manually. Always armed maintenance is process-bound and can be interrupted by Android or an untrusted network.
 
+## Phase 5 · OnePlus speech trial
+
+- The original constant 42 PCM16 fixture, ten seconds of zeros, constant 1000 and seeded random noise all produced zero transcript lines with Silero gating. Clip R produced 32 MIXED lines. Wider noise coverage needs field testing.
+- Listener reported many early omissions. First minute RMS was 311 compared with 812 from 81 seconds onward. These are mixed levels. They cannot establish the cause or speaker. Collect separate reference counts in the controlled trial.
+- Missing normalize.py and normalizer_golden.jsonl. ICU transliteration and mechanical cleanup only. No guessed word or spoken-number mappings. Unverified until the model owner supplies both.
+- Android instrumentation stopped the accessibility service on the OnePlus even though Settings still marked it enabled. Verify the bound service after instrumentation and before any live trial.
+
 ## Phase 4 · OnePlus speaker fallback and extended test
 
 Android denied the paired helper's mixed input twice at startup. No audio was obtained. The original dim display kept both voices audible for 56.76 s in Clip P. Its brightness and local voice level still need improvement.

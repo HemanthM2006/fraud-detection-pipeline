@@ -13,6 +13,17 @@ import org.junit.*
 import speech.*
 
 class SpeechReplayTest {
+    @Test fun originalNonSpeechRegression() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        Assume.assumeTrue(Models.hashes.keys.all { File(app.filesDir,it).isFile })
+        // Phase 1 fixture.wav contained 16,000 identical PCM16 samples of value 42.
+        val frames = flow {
+            repeat(50) { emit(AudioFrame(Track.MIXED,ShortArray(320) { 42 },20L*it)) }
+        }
+        runBlocking { Assert.assertEquals(0,SherpaTranscriber(app.filesDir).transcribe(frames).count()) }
+        if (android.os.Build.VERSION.SDK_INT < 33) Assert.assertFalse(available(app))
+    }
+
     @Test fun icu() {
         Assert.assertEquals("namaste?",Normalizer.normalize("नमस्ते?"))
     }

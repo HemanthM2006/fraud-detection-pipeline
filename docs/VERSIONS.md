@@ -33,3 +33,7 @@ Version 0.3 (3). The debug APK updates com.scamcallguard.demo and opens the real
 ## Phase 4 · Audio capture
 
 Version 0.4 (4). The app and test kit now use the same capture module, Kadb 2.1.5, coroutines 1.11.0 and Android AudioRecord. The capture module constrains existing transitive AndroidX Core and ProfileInstaller dependencies to 1.18.0 and 1.4.1 for offline builds. No new capture library. See [the audio trial guide](CAPTURE.md).
+
+## Phase 5 · Speech
+
+Version 0.5 (5). The app reuses the test kit's checksum-pinned sherpa-onnx 2.0.4 and Whisper-Hindi2Hinglish-Swift files. The [Silero model](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx) has SHA-256 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6. Model preparation runs on the PC. Android imports and verifies local files without network requests. See [speech trials](SPEECH.md).
