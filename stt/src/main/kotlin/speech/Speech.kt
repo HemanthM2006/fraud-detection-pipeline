@@ -151,8 +151,23 @@ internal fun segments(dir: File, frames: Flow<AudioFrame>) = flow {
     } finally { vad.release() }
 }
 
+data class SpeechResult(val original: TranscriptLine, val checkedText: String? = null,
+                        val retried: Boolean = false)
+
 class SherpaTranscriber(private val dir: File) : Transcriber {
-    override fun transcribe(frames: Flow<AudioFrame>) = flow {
+    private fun decode(engine: OfflineRecognizer, samples: FloatArray, english: Boolean): String {
+        val stream = engine.createStream()
+        return try {
+            if (english) stream.setOption("language","en")
+            stream.acceptWaveform(samples,RATE)
+            engine.decode(stream)
+            Normalizer.normalize(engine.getResult(stream).text)
+        } finally { stream.release() }
+    }
+
+    override fun transcribe(frames: Flow<AudioFrame>) = recognize(frames,false).map { it.original }
+
+    fun recognize(frames: Flow<AudioFrame>, checkKeywords: Boolean) = flow {
         Models.verify(dir)
         val model = OfflineModelConfig().apply {
             whisper = OfflineWhisperModelConfig(encoder = File(dir,"encoder.onnx").path,
@@ -165,14 +180,23 @@ class SherpaTranscriber(private val dir: File) : Transcriber {
         try {
             segments(dir,frames).buffer(4).collect { part ->
                 currentCoroutineContext().ensureActive()
-                val stream = engine.createStream()
-                val text = try {
-                    part.samples.levelForWhisper()
-                    stream.acceptWaveform(part.samples,RATE)
-                    engine.decode(stream)
-                    Normalizer.normalize(engine.getResult(stream).text)
-                } finally { stream.release() }
-                if (text.isNotBlank()) emit(TranscriptLine(part.track,text,part.start,part.end,true))
+                part.samples.levelForWhisper()
+                val raw = decode(engine,part.samples,false)
+                if (raw.isBlank()) return@collect
+                val original = TranscriptLine(part.track,raw,part.start,part.end,true)
+                if (!checkKeywords) {
+                    emit(SpeechResult(original))
+                    return@collect
+                }
+                val first = KeywordCheck.joinLetters(raw)
+                val retry = part.samples.size <= 5 * RATE && KeywordCheck.needsRetry(first)
+                val text = if (retry) {
+                    currentCoroutineContext().ensureActive()
+                    val second = KeywordCheck.joinLetters(decode(engine,part.samples,true))
+                    KeywordCheck.choose(first,second)
+                } else first
+                currentCoroutineContext().ensureActive()
+                emit(SpeechResult(original,text.takeIf { it != raw },retry))
             }
         } finally { engine.release() }
     }.flowOn(Dispatchers.Default)

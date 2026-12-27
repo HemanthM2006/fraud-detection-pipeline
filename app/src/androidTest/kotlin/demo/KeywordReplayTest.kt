@@ -1,0 +1,72 @@
+package demo
+
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kit.AudioFrame
+import kit.Track
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import speech.SherpaTranscriber
+
+class KeywordReplayTest {
+    // Synthetic benchmark only. No call fixtures, files written, or recognized text logged.
+    @Test fun syntheticKeywords() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("synthetic") == "true")
+        val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+        val decoder = SherpaTranscriber(dir)
+        val expected = listOf("otp","otp","pin","password","upi pin","cvv","pin","otp",null,null)
+        val frames = flow {
+            var ms = 0L
+            suspend fun frame(samples: ShortArray) {
+                emit(AudioFrame(Track.MIXED,samples,ms))
+                ms += 20
+            }
+            val random = kotlin.random.Random(42)
+            repeat(500) { frame(ShortArray(320)) }
+            repeat(500) { frame(ShortArray(320) { 42 }) }
+            repeat(500) { frame(ShortArray(320) { random.nextInt(-8192,8192).toShort() }) }
+            repeat(20) { i ->
+                ms = 40000L + i * 10000L
+                val bytes = File(dir,"keyword-test/$i.wav").readBytes()
+                val start = bytes.toString(Charsets.ISO_8859_1).indexOf("data")+8
+                require(start >= 8 && bytes.size-start in 2..200000)
+                val pcm = ByteBuffer.wrap(bytes,start,bytes.size-start).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                while (pcm.hasRemaining()) frame(ShortArray(320).also { pcm.get(it,0,minOf(320,pcm.remaining())) })
+                repeat(75) { frame(ShortArray(320)) }
+            }
+        }
+        val seen = mutableSetOf<Int>()
+        val raw = mutableSetOf<Int>()
+        val checked = mutableSetOf<Int>()
+        var retries = 0
+        runBlocking {
+            decoder.recognize(frames,true).collect { result ->
+                assertTrue("Non-speech output",result.original.startMs >= 40000)
+                val i = ((result.original.startMs - 40000)/10000).toInt()
+                seen += i
+                if (result.retried) retries++
+                val keyword = expected[i%10]
+                val original = result.original.text
+                val candidate = result.checkedText ?: original
+                if (keyword == null) {
+                    assertNull(result.checkedText)
+                    assertFalse(Regex("""\b(otp|pin|password|cvv|upi)\b""").containsMatchIn(candidate))
+                } else {
+                    val pattern = Regex("""\b$keyword\b""")
+                    if (pattern.containsMatchIn(original)) raw += i
+                    if (pattern.containsMatchIn(candidate)) checked += i
+                }
+            }
+        }
+        Log.i("KeywordTrial","samples=${seen.size} retries=$retries baseline=$raw checked=$checked")
+        assertEquals(20,seen.size)
+        assertTrue(checked.containsAll(raw))
+        assertTrue(checked.size > raw.size)
+    }
+}
