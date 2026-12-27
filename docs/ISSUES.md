@@ -2,7 +2,7 @@
 
 ## Phase 6 · Rules-only trial
 
-- Test 2 preserved the Hindi negation but the live display showed a different rendering of OTP. Check the final review before repeating the trial. No false warning occurred. Avoid inferring the cause or adding a word mapping from one example.
+- Test 2 preserved the Hindi negation but substituted the OTP keyword in both live and final review. Python R1 also did not match the observed verb spelling in a non-negated control with the correct acronym. A supported verb matched with OTP but failed with the substituted keyword. Retest with a supported verb and check both tokens. No speculative word mappings added.
 
 - The OnePlus speaker stream mixes both people. A phrase cannot establish caller identity. Show possible matches separately and exclude mixed speech from caller verdicts and DigitGuard. Needs phone test.
 - Split-track decoders can finish in reverse order. Compare speech timestamps and reset timing when capture restarts. Unit coverage includes both arrival orders. Actual split-track capture remains unverified.
