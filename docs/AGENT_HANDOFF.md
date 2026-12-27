@@ -2,7 +2,7 @@
 
 The owner approved Phase 6. The Phase 5 retest and cleanup finished. See [the measured results](PHASE5_RESULTS.html). All six review entries were confirmed, including two extra turns. The owner cleared review and turned off temporary trial and debugging settings.
 
-Resume with [Phase 6 checks](DETECTION.md). Version 0.6 needs phone test. The last confirmed OnePlus installation is 0.5. Guide the owner one step at a time and wait for each reply. Commit locally on android-app only. Do not push, open a PR or begin Phase 7. Preserve the nested untracked checkout and private recordings.
+Resume with [Phase 6 checks](DETECTION.md). Version 0.6 is installed on the OnePlus. The first benign call passed. Group settings by menu path and wait for the owner after each test. Commit locally on android-app only. Do not push, open a PR or begin Phase 7. Preserve the nested untracked checkout and private recordings.
 
 ## Archived Phase 5 instructions and history
 

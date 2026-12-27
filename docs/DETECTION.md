@@ -18,7 +18,13 @@ The optional DetectionPipeline accepts caller and receiver model providers and a
 
 Missing inputs include the phone ONNX files, tokenizer, model_config.json, normalize.py, normalizer_golden.jsonl, rules_golden.jsonl, model_golden.jsonl and eval_calls/. Verify these against the model owner's handoff before enabling model scores. Do not substitute the desktop ensemble thresholds. Full-screen warnings and family messaging remain outside this phase.
 
-## Needs phone test
+## OnePlus 6T · Android 11 · 0.6 debug
+
+The in-place update launched with the default dialer role, contacts and microphone permissions and a bound accessibility service. The owner verified the offline speech model and VAD.
+
+Test 1 passed for one benign call using the Phase 5 worksheet. The owner saw all four sentences, “Rules only” and “Speaker unknown”, reported no unexpected warnings and rated speed acceptable. Timing and word accuracy were not measured. This checks the mixed display and one negative example. Positive matches, caller attribution and DigitGuard remain untested on this phone.
+
+## Phone checklist
 
 1. With the phone idle, install the debug update in place. Recheck the default dialer, permissions, accessibility binding and local speech model. Keep debug WAV saving off.
 2. Use the previously confirmed OnePlus speaker setup only with consenting adults in private. Use an ordinary unsaved, untrusted number. Disconnect USB, disable debugging and Wi-Fi and keep the screen awake. Never call emergency or financial services.
