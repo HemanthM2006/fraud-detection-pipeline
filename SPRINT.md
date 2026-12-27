@@ -4,10 +4,24 @@
 
 Open C:\WorkSpace\scam-call-guard-android on this computer. User authorized implementation of C:\Users\shiv2\Downloads\CODEX_MASTER_PROMPT.md following AGENTS.md and docs/BUILD_GUIDE.md. Keep this report current before context runs low. Phase 6 only per docs/AUDIT.md numbering. No Phase 7. Do not push, upload audio, transcripts or numbers, or use real credentials, emergency or financial-service numbers. No call claims without human evidence.
 
-## Latest status · Gate 1 in progress · 27 Dec, two-person protocol
+## Latest Gate 1 checkpoint · OnePlus AB1 and AB2 measured
 
-User is recording now. Use ONLY RECORDING.md (four calls, 16 lines twice). Explicit instruction: do not open existing WAV files. No audio opened, no device installs, no scored takes. Wait for confirmed new aliases, interruptions, recording times and consent. Never interrupt a call. Only use newly confirmed timestamped files, never bulk process a folder. Do not send any recordings, labels, logs or transcripts externally. User wants to switch accounts near context limit. Update this file before stopping.
+User selected the newest four speaker WAVs by start time. No older WAV opened. AB1 at 18:22:47 IST was the friend alone, AB2 at 18:25:09 was the owner alone. User confirmed lines 1–12 once in order. AB3 and AB4 remain sealed. Never select by recency again if new calls arrive. No held-out replay, annotation, or screenshot analysis. Before the user excluded screenshots, local OCR checked only AB1/AB2 time windows. Exclude screenshot information from all results. No raw recordings or transcripts exported to reports. WAV energy analysis used transient PC memory locally. No audio copied to disk. No changes to app 0.6.3, only the instrumentation APK installed.
 
+The previous two-reader 32-turn protocol below does NOT fit these calls. Do not use pilotDraft for them. Test-only inspection via demo.SpeechReplayTest#localReplay with -e inspectTune AB1 (or AB2) -e fixture $wav -e mode fast (or standard). Exact tuning names are 1798375967692-SPEAKER-MIXED.wav and 1798376109559-SPEAKER-MIXED.wav respectively. Uses in-memory decoding with no transcript file. Only numeric indicators for known terms, segment times and rule IDs logged in ignored build/rollback/AB[12]-*.log. All four instrumentation runs passed including silence, constant and noise controls. Offline debug, release, instrumentation builds and 132 JVM tests passed. No changes to live rules or recognizer.
+
+| Take | Mode | OTP | UPI PIN together | password | CVV | card number | total | never or mat | full WAV processing |
+|---|---|---|---|---|---|---|---|---|---|
+| AB1 friend | fast | 2 | 0 | 2 | 0 | 1 | 5 | 4 | 14.297 s |
+| AB1 friend | standard | 3 | 0 | 2 | 0 | 1 | 6 | 4 | 17.703 s |
+| AB2 owner | fast | 3 | 1 | 1 | 1 | 1 | 7 | 3 | 13.554 s |
+| AB2 owner | standard | 3 | 1 | 1 | 0 | 1 | 6 | 3 | 17.530 s |
+
+Diagnostic segment counts only. Count each target once per segment before 66 s, a post hoc boundary after the apparent line 12 R4 match on both recordings. Ten scripted credential opportunities and four negatives per take. No attribution of trailing segments. Full files produced 16 and 15 segments, including four later segments each. AB2 has only 11 before cutoff, so align independently before claiming dropped turns, advice false matches or formal recall. Do not infer voice identity from audio. No live delay or confirmed benign/noise interval. Do not interpret processing time as displayed delay.
+
+Both modes gave 12 combined credential occurrences. Standard recovered one OTP but lost one CVV. In AB1 standard an extra PIN appeared alongside OTP outside the PIN section. No exact OBT reproduced. Both modes yielded PEN on AB2 near PIN advice, and AB1 near the PAN line. Avoid blanket mappings. Keep fast trial baseline. Gate 1 formal timing validation and paired control scores still open. Needs phone test. Ask owner to turn USB debugging off after disconnecting.
+
+## Earlier plan only · superseded for these recordings
 Scoring and draft timing implemented in app/src/replayTest/kotlin/demo, shared by testDebug and androidTest only. app/build.gradle.kts uses Kotlin test source sets after Java source dirs failed to resolve ReplayScore. app/src/androidTest/assets/pilot.tsv contains independent targets only. No live app changes or release changes. QA review separated strict credential recall and prevented using fast live delays with standard replay. Latest offline assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease testDebugUnitTest passed. XML 131 passed, 0 skipped/errors/failures including 9 new tests. Test asset verified in APK. apksigner verified the rollback and test APK share the same certificate. Log build/rollback/gate1.log. No new emulator/phone run. Needs phone test.
 
 ### Operator sequence after calls

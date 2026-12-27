@@ -6,6 +6,12 @@ import speech.TranscriptLine
 
 /** Independent annotations use half-open intervals in WAV time. Never log text. */
 internal object ReplayScore {
+    // Binary indicators only. Never report arbitrary words or alter decoder output.
+    fun flags(text: String): String {
+        val normalized = " " + tokens(text) + " "
+        return listOf("otp","obt","upi","pin","pen","password","cvv","card number","never","mat")
+            .joinToString("") { if (" $it " in normalized) "1" else "0" }
+    }
     private val credentials = setOf("otp","upi pin","pin","password","cvv","card number")
     private val invented = Regex("""\b(?:o\s*t\s*p|p\s*i\s*n)\b""")
     private data class Turn(val start: Long, val end: Long, val kind: String,

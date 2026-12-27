@@ -80,6 +80,11 @@ class SpeechReplayTest {
         val output = File(app.cacheDir,"review.transcript.tsv")
         val args = InstrumentationRegistry.getArguments()
         val split = args.getString("score")
+        val inspect = args.getString("inspectTune")?.let { PilotTake.valueOf(it) }
+        if (inspect != null) {
+            require(split == null)
+            inspect.checkAccess("tune",false)
+        }
         require(split == null || split == "tune" || split == "heldout")
         val marker = File(dir,"audio-tests/$name.pilot")
         val take = if (marker.exists()) PilotTake.valueOf(marker.readText()) else null
@@ -93,7 +98,8 @@ class SpeechReplayTest {
         }
         require(assigned == listOfNotNull(split)) { "Missing, conflicting or wrong split annotation" }
         val labels = split?.let { File(dir,"audio-tests/$name.$it.tsv").readLines() }
-        if (labels == null && output.exists()) check(output.delete()) { "Cannot clear old review" }
+        val legacy = labels == null && inspect == null
+        if (legacy && output.exists()) check(output.delete()) { "Cannot clear old review" }
         val live = args.getString("liveMs")?.split(',')?.map { it.toLong() }.orEmpty()
         require(live.isEmpty() || (mode == "fast" && labels != null)) { "Pilot live delays belong to fast only" }
         val results = mutableListOf<TranscriptLine>()
@@ -130,7 +136,7 @@ class SpeechReplayTest {
             }
             val start = SystemClock.elapsedRealtime()
             var count = 0
-            val writer = if (labels == null) output.bufferedWriter() else null
+            val writer = if (legacy) output.bufferedWriter() else null
             writer.use { out ->
                 decoder.transcribe(frames).collect { line ->
                     check(line.speaker == Track.MIXED && line.isFinal && line.endMs - line.startMs in 1..8000)
@@ -142,7 +148,15 @@ class SpeechReplayTest {
             }
             val ms = SystemClock.elapsedRealtime()-start
             Log.i("GuardReplay","done lines=$count ms=$ms msPer10s=${(ms*10/seconds).toLong()}")
-            if (labels == null) check(count > 0) { "No speech detected on positive control" }
+            if (inspect != null) {
+                val detector = detect.Detector()
+                report("inspection=$inspect mode=$mode segments=$count processingMs=$ms")
+                results.forEach { line ->
+                    val hits = detector.accept(line)?.mixedRules.orEmpty().map { it.substringBefore('_') }
+                    report("${line.startMs}-${line.endMs} flags=${ReplayScore.flags(line.text)} hits=$hits")
+                }
+                check(count > 0) { "No speech detected during inspection" }
+            } else if (labels == null) check(count > 0) { "No speech detected on positive control" }
             else {
                 val score = ReplayScore.report(labels,(pcm.limit()*1000L + RATE-1)/RATE,results,live)
                 report("pilot=$take split=$split mode=$mode $score")

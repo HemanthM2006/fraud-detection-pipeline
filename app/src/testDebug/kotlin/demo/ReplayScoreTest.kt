@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test
 import speech.TranscriptLine
 
 class ReplayScoreTest {
+    @Test fun inspectionSeparatesSubstitutionsWithoutLoggingText() {
+        assertEquals("0110100001", ReplayScore.flags("OBT UPI pen, mat unrelated"))
+        assertEquals("1011011110", ReplayScore.flags("OTP UPI PIN password CVV card number never"))
+    }
     private fun line(a: Long,b: Long,text: String) = TranscriptLine(Track.MIXED,text,a,b,true)
     private val rows = listOf("0\t1000\tadvice\totp\tnever", "1100\t2000\tbenign\t-\t-",
         "2100\t3000\trequest\tpin\t-", "3000\t4000\tnoise\t-\t-")
