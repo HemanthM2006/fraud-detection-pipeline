@@ -1,0 +1,9 @@
+Redesign Scam Call Guard for native Android using Kotlin, Jetpack Compose and Material 3. Use the supplied screen IDs, current behavior and named tokens as the baseline. Design for adults in India, including older users and people under pressure during calls. Keep common actions readable in Hindi, English and Roman Hinglish contexts.
+
+First produce two coordinated light and dark color directions. Show Recents, Settings, incoming call, speaker call and dim guard in each. Return old and new role values, contrast checks, typography, icon, radius, spacing and motion changes. Maintain editable components with variants. Then expand the chosen direction across the inventory.
+
+Preserve the order of the four tabs, the 720 dp rail switch, 620 dp content maximum, 48 dp touch targets, 1.3× font reflow and pinned call controls. Keep Answer and Decline separate. Show risk with an icon and words. Treat Answer, End call, Alert, Review and inactive states as distinct semantic roles. A mixed stream has unknown speaker identity. Never imply that audio capture guarantees safety.
+
+Keep Live, Embedded, Partial and Demo scopes distinct. Match each screen to its documented controls and states. Use generic placeholders only. Do not add an All calls setting, change permission or consent gates, invent scores, enable network features, remove failure messages or expose debug data. Keep Android permission and role dialogs system-owned.
+
+Deliver editable frames at 320, 390 and 720 dp, a component library, dual-theme token exports, a navigation diagram and a list of proposed differences. Show the longest text, missing access, interruption, empty, error and recovery variants. Include an implementation map for Compose and identify anything that would require a product behavior change.

@@ -1,0 +1,571 @@
+{
+  "version": "0.6.1",
+  "reference": "711bb36",
+  "tabs": [
+    "Keypad",
+    "Recents",
+    "Contacts",
+    "Settings"
+  ],
+  "screens": [
+    {
+      "id": "00",
+      "route": "Splash",
+      "title": "Splash",
+      "scope": "Demo",
+      "layout": "Brand entry with a shield, brief product title and one way forward. Keep startup interruptible.",
+      "actions": "Get started opens Welcome in the gallery. The real activity routes straight to setup, Recents or an incoming dial intent.",
+      "states": "Never hold an incoming call behind artwork or a timer.",
+      "images": {
+        "Stitch Light": "images/00-Splash-Stitch-Light.png",
+        "Stitch Dark": "images/00-Splash-Stitch-Dark.png",
+        "Demo Light": "images/00-Splash-Demo-Light.png",
+        "Demo Dark": "images/00-Splash-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "01",
+      "route": "Welcome",
+      "title": "Welcome and consent",
+      "scope": "Live",
+      "layout": "First launch. Place a shield above the prototype notice and a short disclosure panel. Explain local history, optional audio and how to restore the original dialer.",
+      "actions": "Agree and continue opens role selection. Keypad only opens the dial pad. The gallery uses I agree and Not now with a confirmation.",
+      "states": "Consent to setup does not activate the microphone. Use plain language for people under pressure.",
+      "images": {
+        "Stitch Light": "images/01-Welcome-Stitch-Light.png",
+        "Stitch Dark": "images/01-Welcome-Stitch-Dark.png",
+        "Demo Light": "images/01-Welcome-Demo-Light.png",
+        "Demo Dark": "images/01-Welcome-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "02",
+      "route": "Role",
+      "title": "Default phone",
+      "scope": "Live",
+      "layout": "Show the role Android actually grants. Full handles calls. Lite leaves the original dialer in charge. Also support no role.",
+      "actions": "Set as default phone opens the system prompt. A decline may offer Lite. Use Lite mode requests screening. Change default apps opens Android settings. Continue with current roles goes to Permissions.",
+      "states": "A Full user must restore the previous phone app before choosing Lite. Recheck roles on return.",
+      "images": {
+        "Stitch Light": "images/02-Role-Stitch-Light.png",
+        "Stitch Dark": "images/02-Role-Stitch-Dark.png",
+        "Demo Light": "images/02-Role-Demo-Light.png",
+        "Demo Dark": "images/02-Role-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "03",
+      "route": "Permissions",
+      "title": "Permissions",
+      "scope": "Live",
+      "layout": "List each permission with its purpose and current access. Include SIM state, contacts, placing calls, history for Full and notifications on Android 13+.",
+      "actions": "Tap a missing row to request access. An allowed row opens app details. Offer Open notification settings and Allow lock-screen calls when applicable. Continue sends Full to Voice and others to Family.",
+      "states": "Handle denial and permanent denial. Request the microphone in Voice. Never style a pending permission as granted.",
+      "images": {
+        "Stitch Light": "images/03-Permissions-Stitch-Light.png",
+        "Stitch Dark": "images/03-Permissions-Stitch-Dark.png",
+        "Demo Light": "images/03-Permissions-Demo-Light.png",
+        "Demo Dark": "images/03-Permissions-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "04",
+      "route": "Battery",
+      "title": "Battery and Autostart",
+      "scope": "Demo",
+      "layout": "Battery and manufacturer setup guide between Permissions and Voice in Demo. Group battery restrictions separately from brand instructions.",
+      "actions": "Battery optimisation toggles the example. Select Xiaomi, Vivo, Oppo or Realme guidance. Continue to voice test opens Voice.",
+      "states": "The live wizard skips this page. Device settings are external. Preserve a path past unavailable manufacturer options.",
+      "images": {
+        "Stitch Light": "images/04-Battery-Stitch-Light.png",
+        "Stitch Dark": "images/04-Battery-Stitch-Dark.png",
+        "Demo Light": "images/04-Battery-Demo-Light.png",
+        "Demo Dark": "images/04-Battery-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "05",
+      "route": "Voice",
+      "title": "Voice self-test",
+      "scope": "Live",
+      "layout": "Full mode setup and Settings destination. Order permissions, accessibility connection, clean setup, engine results, test entry, automatic options and errors vertically.",
+      "actions": "Your voice and speaker mode opens Accessibility. Clean capture opens pairing. Open keypad for test appears while idle. Confirm each method after a passing signal and listening. Continue or Skip audio setup.",
+      "states": "Show the last failure and untested states. Signal alone cannot prove intelligibility. See the capture controls page for every switch.",
+      "images": {
+        "Stitch Light": "images/05-Voice-Stitch-Light.png",
+        "Stitch Dark": "images/05-Voice-Stitch-Dark.png",
+        "Demo Light": "images/05-Voice-Demo-Light.png",
+        "Demo Dark": "images/05-Voice-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "06",
+      "route": "Pair",
+      "title": "Pair Clean capture",
+      "scope": "Live",
+      "layout": "From Voice, explain trusted Wi-Fi, wireless debugging, local shell authorization and the notification reply. Keep secret entry outside the app view.",
+      "actions": "Pair this phone starts local pairing when grants are ready and the helper is disarmed. Reply in Android. Choose UPI-safe or Always armed. Back to voice self-test returns. Continue goes to Family or Settings.",
+      "states": "Show pending, paired, unavailable and failure states. Local network access may be requested on API 37+. Keep the demo code field out of real flows.",
+      "images": {
+        "Stitch Light": "images/06-Pair-Stitch-Light.png",
+        "Stitch Dark": "images/06-Pair-Stitch-Dark.png",
+        "Demo Light": "images/06-Pair-Demo-Light.png",
+        "Demo Dark": "images/06-Pair-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "07",
+      "route": "Family",
+      "title": "Trusted family contact",
+      "scope": "Live",
+      "layout": "Optional family number during setup or from Settings. Show the current selection or No contact selected and explain that SMS is unavailable.",
+      "actions": "Choose contact opens Picker. Remove contact clears the choice. Finish records setup completion and opens Recents for Full or Settings otherwise.",
+      "states": "No selection is required. Gallery Save and Skip controls simulate the future experience. A saved number does not authorize messaging.",
+      "images": {
+        "Stitch Light": "images/07-Family-Stitch-Light.png",
+        "Stitch Dark": "images/07-Family-Stitch-Dark.png",
+        "Demo Light": "images/07-Family-Demo-Light.png",
+        "Demo Dark": "images/07-Family-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "08",
+      "route": "Keypad",
+      "title": "Keypad",
+      "scope": "Live",
+      "layout": "Keypad tab or Android dial intent. Center a numeric display, permission rows, SIM choices, four rows of three keys and a bottom action row.",
+      "actions": "Keys 1–9, star, 0 and hash append. Plus toggles the international prefix. Backspace removes one character. Select SIM then Call. Callback flows may open Choose SIM with Cancel.",
+      "states": "Handle empty input, phone access and SIM failures. Do not intercept emergency routing or add an analysis step.",
+      "images": {
+        "Stitch Light": "images/08-Keypad-Stitch-Light.png",
+        "Stitch Dark": "images/08-Keypad-Stitch-Dark.png",
+        "Demo Light": "images/08-Keypad-Demo-Light.png",
+        "Demo Dark": "images/08-Keypad-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "09",
+      "route": "Recents",
+      "title": "Recents",
+      "scope": "Live",
+      "layout": "Full-mode home. Time-based greeting, status banner, All and Missed filters, then a scrollable history. Show name or number, direction, date and callback icon.",
+      "actions": "Banner opens Settings. A live row calls back and may ask for SIM. Lite points to Choose phone role. Retry reloads failed data. The demo can open Summary and filter flagged examples.",
+      "states": "Show loading, empty, denied, missing callback number and failed states. Make immediate calling unmistakable. No real Flagged filter.",
+      "images": {
+        "Stitch Light": "images/09-Recents-Stitch-Light.png",
+        "Stitch Dark": "images/09-Recents-Stitch-Dark.png",
+        "Demo Light": "images/09-Recents-Demo-Light.png",
+        "Demo Dark": "images/09-Recents-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "10",
+      "route": "Contacts",
+      "title": "Contacts",
+      "scope": "Live",
+      "layout": "Contacts tab. Search field precedes saved-contact exclusion text and rows with initials, name, number and call glyph.",
+      "actions": "Search name or number filters locally. Tap a live row to call. Request missing Contacts access or Retry failed loading. The separate Picker returns a selection.",
+      "states": "Show loading, no matches and denied access. Long names must wrap without hiding the number. Saved contacts stay excluded.",
+      "images": {
+        "Stitch Light": "images/10-Contacts-Stitch-Light.png",
+        "Stitch Dark": "images/10-Contacts-Stitch-Dark.png",
+        "Demo Light": "images/10-Contacts-Demo-Light.png",
+        "Demo Dark": "images/10-Contacts-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "11",
+      "route": "Summary",
+      "title": "Call summary",
+      "scope": "Demo",
+      "layout": "Call detail under demo Recents. Stack identity, outcome, reasons, event times, sample excerpts and feedback actions.",
+      "actions": "Mark as scam or Mark as safe records demo feedback. Call back starts a simulated call. Back to Recents returns to the list.",
+      "states": "No live verdict history or durable feedback exists. Preserve a clear separation between user labels and detector output.",
+      "images": {
+        "Stitch Light": "images/11-Summary-Stitch-Light.png",
+        "Stitch Dark": "images/11-Summary-Stitch-Dark.png",
+        "Demo Light": "images/11-Summary-Demo-Light.png",
+        "Demo Dark": "images/11-Summary-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "12",
+      "route": "Incoming",
+      "title": "Incoming call",
+      "scope": "Live",
+      "layout": "Incoming Telecom surface. Place SIM and ringing state above avatar, identity, number when named, eligibility and two balanced actions.",
+      "actions": "Decline rejects. Answer accepts. The system notification provides equivalent actions where supported. A second incoming call uses screen 15.",
+      "states": "Represent checking, saved, trusted, unknown and hidden callers. An eligibility decision is not active listening. Never expose demo variant selectors here.",
+      "images": {
+        "Stitch Light": "images/12-Incoming-Stitch-Light.png",
+        "Stitch Dark": "images/12-Incoming-Stitch-Dark.png",
+        "Demo Light": "images/12-Incoming-Demo-Light.png",
+        "Demo Dark": "images/12-Incoming-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "13",
+      "route": "Outgoing",
+      "title": "Outgoing call",
+      "scope": "Live",
+      "layout": "Connect from Keypad, Recents or Contacts. Display SIM, Connecting status, identity, eligibility and the End call control.",
+      "actions": "If Android requests an account, show each SIM as an action. End call disconnects. The system transition to active reveals call controls. Demo Connect call is a simulator shortcut.",
+      "states": "Keep failures visible. No capture while dialing or ringing. Distinguish connecting, choosing an account and ending.",
+      "images": {
+        "Stitch Light": "images/13-Outgoing-Stitch-Light.png",
+        "Stitch Dark": "images/13-Outgoing-Stitch-Dark.png",
+        "Demo Light": "images/13-Outgoing-Demo-Light.png",
+        "Demo Dark": "images/13-Outgoing-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "14",
+      "route": "Live",
+      "title": "In-call",
+      "scope": "Live",
+      "layout": "Active or held call. Scroll identity, timer, status, audio actions, optional debug text and errors above a fixed control area. Remove the large ring when speaker capture is active.",
+      "actions": "Mute toggles Unmute. Keypad toggles Close. Speaker shows Speaker on. Hold toggles Resume. End call stays centered. Dim screen & guard touches opens the guard when eligible.",
+      "states": "Back closes the keypad. A held call cannot send tones. Offer Send remaining digits or Skip digits when requested. See live layouts for controls missing from the original art.",
+      "images": {
+        "Stitch Light": "images/14-Live-Stitch-Light.png",
+        "Stitch Dark": "images/14-Live-Stitch-Dark.png",
+        "Demo Light": "images/14-Live-Demo-Light.png",
+        "Demo Dark": "images/14-Live-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "15",
+      "route": "Second",
+      "title": "Second incoming call",
+      "scope": "Live",
+      "layout": "Ringing overlay for a second line. Identify current or held calls separately from the incoming identity and SIM.",
+      "actions": "Answer and hold current call requires hold support. End current & answer terminates the first line. Decline incoming preserves it. Swap calls and the other line’s End call action appear when applicable.",
+      "states": "Suppress analysis during overlapping calls. Do not imply that every carrier supports holding. Distinguish which line each destructive action affects.",
+      "images": {
+        "Stitch Light": "images/15-Second-Stitch-Light.png",
+        "Stitch Dark": "images/15-Second-Stitch-Dark.png",
+        "Demo Light": "images/15-Second-Demo-Light.png",
+        "Demo Dark": "images/15-Second-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "16",
+      "route": "Status",
+      "title": "Protection states",
+      "scope": "Embedded",
+      "layout": "Status examples in Demo. Live screens combine audio state, engine, rule result and speaker attribution. Keep each meaning legible.",
+      "actions": "Live Pause protection stops capture for the call. Test audio is session-specific. Demo cycles Protected, Review, Alert, Not protected, Needs Wi-Fi and Method switched.",
+      "states": "Use words and icons. Mixed voice matches have no caller verdict. Failure, lock and silence must remain visible. Green cannot mean a call is safe.",
+      "images": {
+        "Stitch Light": "images/16-Status-Stitch-Light.png",
+        "Stitch Dark": "images/16-Status-Stitch-Dark.png",
+        "Demo Light": "images/16-Status-Demo-Light.png",
+        "Demo Dark": "images/16-Status-Demo-Dark.png",
+        "Review Light": "images/16-Status-Review-Light.png",
+        "Review Dark": "images/16-Status-Review-Dark.png"
+      }
+    },
+    {
+      "id": "17",
+      "route": "Alert",
+      "title": "Full-screen Alert",
+      "scope": "Demo",
+      "layout": "Full-screen alert concept. Use an immediate red treatment, strong icon, calibrated warning, one reason and a dominant end action.",
+      "actions": "End call ends the simulation. The gallery can preview the payment interruption. Reserve the most reachable area for ending the call.",
+      "states": "The live rules can emit ALERT text. Full-screen takeover and family escalation are future features. No countdown or animation may delay the end action.",
+      "images": {
+        "Stitch Light": "images/17-Alert-Stitch-Light.png",
+        "Stitch Dark": "images/17-Alert-Stitch-Dark.png",
+        "Demo Light": "images/17-Alert-Demo-Light.png",
+        "Demo Dark": "images/17-Alert-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "18",
+      "route": "Payment",
+      "title": "Payment warning",
+      "scope": "Demo",
+      "layout": "Payment warning concept. Explain the active unknown call, why a payment could be risky and what hanging up will do.",
+      "actions": "Hang up ends the simulated call. Continue returns to that call without performing a payment. Keep the two actions visually distinct.",
+      "states": "No live payment watcher. Never reproduce a payment form, request payment details or suggest a transfer succeeded.",
+      "images": {
+        "Stitch Light": "images/18-Payment-Stitch-Light.png",
+        "Stitch Dark": "images/18-Payment-Stitch-Dark.png",
+        "Demo Light": "images/18-Payment-Demo-Light.png",
+        "Demo Dark": "images/18-Payment-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "19",
+      "route": "Notifications",
+      "title": "Notifications & SMS",
+      "scope": "Partial",
+      "layout": "System-owned surfaces for incoming, ongoing, capture and pairing notifications. The original board also shows family messaging examples.",
+      "actions": "Incoming actions answer or decline. Ongoing offers End call and return. Capture opens the call. Pairing uses an inline reply. Lite provides an informational notice.",
+      "states": "Android 11 uses a custom banner. API 31+ uses CallStyle for incoming calls. Hide private content when locked. Family SMS remains simulated.",
+      "images": {
+        "Stitch Light": "images/19-Notifications-Stitch-Light.png",
+        "Stitch Dark": "images/19-Notifications-Stitch-Dark.png",
+        "Demo Light": "images/19-Notifications-Demo-Light.png",
+        "Demo Dark": "images/19-Notifications-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "20",
+      "route": "Settings",
+      "title": "Settings",
+      "scope": "Live",
+      "layout": "Settings tab. Start with status, then role, Voice self-test, Speech engine, Permissions and Android default apps. Group eligibility separately from theme.",
+      "actions": "Toggle Enable eligibility checks, Unsaved numbers and Hidden numbers. Open Trusted numbers or Family contact. Choose System, Light or Dark. Restore the previous dialer via Android default apps.",
+      "states": "No All calls option. Gallery-only pages must stay outside live navigation. Reconcile legacy inactive copy with the actual speech configuration.",
+      "images": {
+        "Stitch Light": "images/20-Settings-Stitch-Light.png",
+        "Stitch Dark": "images/20-Settings-Stitch-Dark.png",
+        "Demo Light": "images/20-Settings-Demo-Light.png",
+        "Demo Dark": "images/20-Settings-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "21",
+      "route": "Trusted",
+      "title": "Trusted numbers",
+      "scope": "Live",
+      "layout": "Trusted numbers list reached from Settings. Explain the exclusion, then provide a number field, two add paths and existing entries.",
+      "actions": "Add number submits typed input. Choose contact opens Picker. Tap a Remove row to delete the exemption. The gallery can preview Undo.",
+      "states": "Show No trusted numbers yet and missing-digit feedback. Removing a trusted entry does not override saved-contact exclusion.",
+      "images": {
+        "Stitch Light": "images/21-Trusted-Stitch-Light.png",
+        "Stitch Dark": "images/21-Trusted-Stitch-Dark.png",
+        "Demo Light": "images/21-Trusted-Demo-Light.png",
+        "Demo Dark": "images/21-Trusted-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "22",
+      "route": "Audio",
+      "title": "Audio method",
+      "scope": "Embedded",
+      "layout": "The original method chooser is a demo page. Live controls sit in Voice self-test. Show Clean capture, Your voice and Speaker mode with independent capability evidence.",
+      "actions": "Run self-test and Pair Clean capture navigate in Demo. In live setup, enable confirmed methods and automatic options. During a call choose a manual test or session from Test audio.",
+      "states": "Clean may fail even after pairing. Your voice is receiver-only. Speaker is mixed and audible to bystanders. Never infer a usable method from nonzero samples alone.",
+      "images": {
+        "Stitch Light": "images/22-Audio-Stitch-Light.png",
+        "Stitch Dark": "images/22-Audio-Stitch-Dark.png",
+        "Demo Light": "images/22-Audio-Demo-Light.png",
+        "Demo Dark": "images/22-Audio-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "23",
+      "route": "Upi",
+      "title": "UPI-safe mode",
+      "scope": "Embedded",
+      "layout": "Debugging preference on the live pairing screen. Present UPI-safe and Always armed as mutually exclusive modes with the current pairing state.",
+      "actions": "UPI-safe requests cleanup after capture. Always armed opens Keep debugging on? with Always arm and Cancel. Back returns to Voice.",
+      "states": "Show connection or cleanup failure. Explain trusted Wi-Fi and possible banking app restrictions. No claims of universal payment-app compatibility.",
+      "images": {
+        "Stitch Light": "images/23-Upi-Stitch-Light.png",
+        "Stitch Dark": "images/23-Upi-Stitch-Dark.png",
+        "Demo Light": "images/23-Upi-Demo-Light.png",
+        "Demo Dark": "images/23-Upi-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "24",
+      "route": "Speech",
+      "title": "Speech engine",
+      "scope": "Live",
+      "layout": "Speech settings. Show local processing, model checks, review options in debug, consent, mode choices, verification progress and import.",
+      "actions": "Choose Off, Automatic, System or Offline model. Import local model files opens the system picker. In debug, enable review, optional financial checks and Review last call.",
+      "states": "System requires compatible Android 13+ and Hindi support. Android 11 uses offline speech. Show missing model, checksum, engine and interruption errors. See the review layout.",
+      "images": {
+        "Stitch Light": "images/24-Speech-Stitch-Light.png",
+        "Stitch Dark": "images/24-Speech-Stitch-Dark.png",
+        "Demo Light": "images/24-Speech-Demo-Light.png",
+        "Demo Dark": "images/24-Speech-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "25",
+      "route": "Judge",
+      "title": "AI judge",
+      "scope": "Demo",
+      "layout": "Optional judge concept with Off as default, on-device choice and online choice. Explain consent and data boundaries before selection.",
+      "actions": "Online demo opens consent and simulated key controls. Enable Groq demo requires both. Cancel exits. Never type real keys into preview fields.",
+      "states": "No live provider is bundled. Never depict an active cloud session, transmit audio or put a real credential in the design.",
+      "images": {
+        "Stitch Light": "images/25-Judge-Stitch-Light.png",
+        "Stitch Dark": "images/25-Judge-Stitch-Dark.png",
+        "Demo Light": "images/25-Judge-Demo-Light.png",
+        "Demo Dark": "images/25-Judge-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "26",
+      "route": "Apps",
+      "title": "Family & payment apps",
+      "scope": "Demo",
+      "layout": "Family and payment settings concept. Distinguish optional contact selection from permission to message. Group monitored apps in a separate list.",
+      "actions": "Choose or change contact, toggle Family SMS, toggle example apps, enter Payment app name, Add payment app and Preview payment warning.",
+      "states": "No actual message or monitoring. A live family contact only stores a local number. Preserve missing-contact and duplicate app feedback.",
+      "images": {
+        "Stitch Light": "images/26-Apps-Stitch-Light.png",
+        "Stitch Dark": "images/26-Apps-Stitch-Dark.png",
+        "Demo Light": "images/26-Apps-Demo-Light.png",
+        "Demo Dark": "images/26-Apps-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "27",
+      "route": "Privacy",
+      "title": "Transcripts & data",
+      "scope": "Demo",
+      "layout": "Retention and deletion concept. Show the retention choice near its effect, then visually isolate the destructive action.",
+      "actions": "Choose After 1 day, After 7 days or Never in Demo. Delete all data opens confirmation with Cancel and Delete all.",
+      "states": "No live transcript database or retention policy is active. The real debug review has its own Clear action. Turning off WAV saving does not delete old files.",
+      "images": {
+        "Stitch Light": "images/27-Privacy-Stitch-Light.png",
+        "Stitch Dark": "images/27-Privacy-Stitch-Dark.png",
+        "Demo Light": "images/27-Privacy-Demo-Light.png",
+        "Demo Dark": "images/27-Privacy-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "28",
+      "route": "About",
+      "title": "About",
+      "scope": "Demo",
+      "layout": "About and research notice. Separate the app’s purpose, limitations, consent and privacy from technical version information.",
+      "actions": "Review consent returns to Welcome in Demo. Back returns through the gallery. Live notices are distributed across Welcome, Settings and Speech.",
+      "states": "Use current version data whenever a real About page ships. Warnings are evidence to consider, never proof of fraud.",
+      "images": {
+        "Stitch Light": "images/28-About-Stitch-Light.png",
+        "Stitch Dark": "images/28-About-Stitch-Dark.png",
+        "Demo Light": "images/28-About-Demo-Light.png",
+        "Demo Dark": "images/28-About-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "29",
+      "route": "Debug",
+      "title": "Debug & evaluation",
+      "scope": "Partial",
+      "layout": "Debug gallery destination for evaluation examples. Keep release controls separate from test tools. Real recording and speech diagnostics live in Voice and Speech.",
+      "actions": "Gallery WAV toggle only simulates. Tap the sample call to open Evaluation or View all status states. Real Save debug WAV files needs consent and starts off.",
+      "states": "Never promote debug features into release. No recording, transcript, pairing secret or user number belongs in exported design samples.",
+      "images": {
+        "Stitch Light": "images/29-Debug-Stitch-Light.png",
+        "Stitch Dark": "images/29-Debug-Stitch-Dark.png",
+        "Demo Light": "images/29-Debug-Demo-Light.png",
+        "Demo Dark": "images/29-Debug-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "30",
+      "route": "Picker",
+      "title": "Contact picker",
+      "scope": "Live",
+      "layout": "Shared contact picker. Reuse Contacts layout with a selection prompt and chevrons. No separate Stitch board exists.",
+      "actions": "Choose contact from Trusted or Family. Search then select a row to add the exemption or save the family number. Back returns to the origin. Demo provides Cancel.",
+      "states": "Selection never places a call. Keep denied, retry, empty and no-match states. Return without change on cancellation.",
+      "images": {
+        "Demo Light": "images/30-Picker-Demo-Light.png",
+        "Demo Dark": "images/30-Picker-Demo-Dark.png"
+      }
+    },
+    {
+      "id": "31",
+      "route": "Evaluation",
+      "title": "Evaluation",
+      "scope": "Demo",
+      "layout": "Separate evaluation route under Debug. Display a sample call timeline, measurements, ground truth and editable notes. No separate Stitch board exists.",
+      "actions": "Select Scam, Normal or Unknown. Edit Demo notes. Export demo CSV opens a system destination picker for a sample file. Cancel leaves the preview intact.",
+      "states": "An example export can write a file. It does not contain live evaluation results. Keep failures and cancellation distinct from successful export.",
+      "images": {
+        "Demo Light": "images/31-Evaluation-Demo-Light.png",
+        "Demo Dark": "images/31-Evaluation-Demo-Dark.png"
+      }
+    }
+  ],
+  "liveLayouts": [
+    {
+      "title": "Active speaker call",
+      "scope": "Live · 14",
+      "topToBottom": [
+        "SIM 1                         00:24",
+        "Unsaved number",
+        "Audio active · Rules only",
+        "Pause protection",
+        "Speaker unknown",
+        "Live · Debug · MIXED",
+        "[Latest speech line]",
+        "Dim screen & guard touches",
+        "Mute   Keypad   Speaker   Hold",
+        "End call"
+      ],
+      "behavior": [
+        "Keep the SIM and timer first. The speaker view drops the large identity ring to free space. Retain identity, eligibility and the audio badge.",
+        "The rule summary can appear in release. Debug speech and timing remain separate. Suggested text belongs only to the optional comparison.",
+        "Pin the four call controls and the 64 dp End call below a scroll region. Keep pause visually separate from hang-up. With large text use two rows of two."
+      ]
+    },
+    {
+      "title": "Dim screen and guard touches",
+      "scope": "Live · 14",
+      "topToBottom": [
+        "Speaker audio captured",
+        "03:00",
+        "Audio active · Rules only",
+        "Speaker unknown",
+        "[Optional debug line]",
+        "Hold for call controls",
+        "Touch guard on · Back also unlocks"
+      ],
+      "behavior": [
+        "Enter only from an eligible, single active speaker session. This black surface requests minimum brightness and keeps the screen awake. It is not a system lock.",
+        "The numeric counter represents captured speaker frames. A single tap reveals help. Long press or Back restores normal controls and brightness.",
+        "Preserve the call status and readable errors. A real screen lock interrupted microphone access on the OnePlus. Do not suggest that locking is safe for capture."
+      ]
+    },
+    {
+      "title": "Speech engine and review",
+      "scope": "Live + Debug · 24",
+      "topToBottom": [
+        "Speech engine",
+        "After-call review · Debug",
+        "Check financial terms · Debug",
+        "Review last call · 4 lines",
+        "Off  /  Automatic",
+        "System  /  Offline model",
+        "Offline model and VAD verified",
+        "Import local model files",
+        "Normalizer unverified"
+      ],
+      "behavior": [
+        "After-call review appears only in debug. Enabling it reveals the financial check. The last-call row requires an existing review. During a call, review management is unavailable.",
+        "Each speech mode is a separate selectable row. The paired labels here illustrate order only. Show model progress, unsupported system recognition and import failures inline.",
+        "The file picker expects encoder.onnx, decoder.onnx, tokens.txt and silero_vad.onnx. Display verification only after checks pass. Keep the normalization limitation visible."
+      ]
+    },
+    {
+      "title": "Private review dialog",
+      "scope": "Debug · 24",
+      "topToBottom": [
+        "Last call · Debug",
+        "4 lines · Memory only",
+        "01    MIXED    [start – end]",
+        "[Original recognition]",
+        "Suggested · [alternative]",
+        "Delay [ms]",
+        "02    MIXED    [start – end]",
+        "Rechecked · No change",
+        "Clear                    Close"
+      ],
+      "behavior": [
+        "The secure dialog blocks screenshots. Sort final lines by start time. Each line shows its track, interval, original text, optional alternative or unchanged marker, and delay.",
+        "During queued decoding show progress. Distinguish an interruption from an empty completed review. The experimental comparison can add time. Rules continue to use original text.",
+        "Clear discards this review. Close preserves it in memory. Another call, disabling review or process exit clears the data. Disabling review turns off the comparison too."
+      ]
+    }
+  ]
+}
