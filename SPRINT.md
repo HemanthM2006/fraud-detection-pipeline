@@ -1,10 +1,14 @@
 # Sprint handoff and restart point
 
-27 Dec 2026, OnePlus 6T demo. User said tomorrow 11 AM. Assuming computer time IST, presentation 28 Dec 11 AM, freeze 08:00 IST. Check time before editing. After freeze rehearse only except crash fixes and retests.
+27 Dec 2026, OnePlus 6T demo. User said tomorrow 11 AM. Presentation 28 Dec 11 AM IST. User confirmed freeze 28 Dec 08:00 IST. Check time before editing. After freeze rehearse only except crash fixes and retests.
 
 Open C:\WorkSpace\scam-call-guard-android on this computer. User authorized implementation of C:\Users\shiv2\Downloads\CODEX_MASTER_PROMPT.md following AGENTS.md and docs/BUILD_GUIDE.md. Keep this report current before context runs low. Phase 6 only per docs/AUDIT.md numbering. No Phase 7. Do not push, upload audio, transcripts or numbers, or use real credentials, emergency or financial-service numbers. No call claims without human evidence.
 
-## Latest Gate 1 checkpoint · OnePlus AB1 and AB2 measured
+## Latest checkpoint · see GATE1.md and the experiment ledger below
+
+AB1 and AB2 Fast baseline measured on 23 usable prompts. AB2 line 4 unverified after gap checks. Exclude it. AB3 friend and AB4 owner stay sealed even after freeze unless user explicitly authorizes opening. No older WAVs or screenshots for further work. No production changes. Keep original signed 0.6.3 Fast. No release candidate. Gate 1 baseline recorded with limitations. Live delay, real negative controls and exact word timing unavailable. Do not infer zero false matches outside advice.
+
+## Previous Gate 1 checkpoint · superseded by diagnostic ledger below
 
 User selected the newest four speaker WAVs by start time. No older WAV opened. AB1 at 18:22:47 IST was the friend alone, AB2 at 18:25:09 was the owner alone. User confirmed lines 1–12 once in order. AB3 and AB4 remain sealed. Never select by recency again if new calls arrive. No held-out replay, annotation, or screenshot analysis. Before the user excluded screenshots, local OCR checked only AB1/AB2 time windows. Exclude screenshot information from all results. No raw recordings or transcripts exported to reports. WAV energy analysis used transient PC memory locally. No audio copied to disk. No changes to app 0.6.3, only the instrumentation APK installed.
 
@@ -79,3 +83,24 @@ Needs phone test: clean and upgrade installs on safe test device, role and denie
 
 ## Earlier baseline build before Gate 1
 Fresh offline assembleDebug :app:assembleRelease testDebugUnitTest --rerun-tasks passed in 52 s, 544 tasks executed. XML totals 122 passed, zero failures, errors or skips. Log build/rollback/fresh.log. Release unsigned. Additional verified identical rollback outside build at guard-063-rollback.apk in project root, ignored by Git. No device install attempted. Resume Gate 1.
+
+## Fast diagnostic ledger · December 27 evening · freeze confirmed December 28 08:00 IST
+
+Run 0 — Fast, 500 padding, original VAD intervals reconstructed from prior Fast logs, 16 kHz at 16 samples/ms, same peak normalization and hi/transcribe. AB1 and AB2 only. Test-only TuningProbeTest on OnePlus. Both instrumentation tests passed. Baseline flags and rule IDs reproduced. All 23 scored segments contain nonzero PCM, no full-scale clipped samples. Cannot rule out capture distortion. AB2 intervals 2.8–5.4 and 12.8–16.8 s decoded no OTP or advice cues. AB2 line 4 unverified, excluded from all denominators. No assumptions about trailing material. No real benign/noise or live timing labels. Prior full-stream synthetic noise passed. No substitution changes. Seven harmless JVM text controls passed.
+
+AB1 strict credentials 5/10, full targets 9/16, negatives 4/4, false advice 0/4. AB2 strict credentials 7/9, full targets 11/15, negatives 3/3, false advice 0/3. Provisional alignment by read order and time. Any Desk split spelling still triggers R2 on AB2. No inference on unfamiliar voices. Diagnostics reside in private app cache, raw text never logged. Baseline mismatch candidates AB1 line 3 OTP → ulti bhi, 4 OTP absent, 5 UPI PIN → uti pin, 6 UPI PIN → upi free, 9 CVV → cve, 10 AnyDesk → any days, 12 PAN → pen. AB2 line 6 UPI PIN → upi pen, 8 password → pashvaad, 10 AnyDesk → any desk, 12 PAN → tan.
+
+Run lead alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 6/10, all 10/16, negations 4/4, false advice 0/4, misses 3:otp,5:upi_pin,6:upi_pin,9:cvv,10:anydesk,12:pan, rule hits 1R1,9R1,11R3,12R4. AB2 strict 7/9, all 11/15, negations 3/3, false advice 0/3, misses 6:upi_pin,9:cvv,10:anydesk,12:pan, rule hits 1R1,3R1,5R1,7R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
+
+Run tail alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 5/10, all 9/16, negations 4/4, false advice 0/4, misses 3:otp,4:otp,5:upi_pin,6:upi_pin,9:cvv,10:anydesk,12:pan, rule hits 1R1,9R1,12R4. AB2 strict 8/9, all 12/15, negations 3/3, false advice 0/3, misses 6:upi_pin,10:anydesk,12:pan, rule hits 1R1,3R1,5R1,7R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
+
+Run english alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 5/10, all 9/16, negations 4/4, false advice 0/4, misses 3:otp,5:upi_pin,6:upi_pin,8:password,9:cvv,10:anydesk,12:pan, rule hits 5R1,9R1,11R3,12R4. AB2 strict 7/9, all 11/15, negations 3/3, false advice 0/3, misses 6:upi_pin,8:password,10:anydesk,12:pan, rule hits 1R1,3R1,5R1,7R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
+
+Run slow alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 3/10, all 5/16, negations 3/4, false advice 0/4, misses 1:otp,3:otp,4:otp,5:upi_pin,6:upi_pin,9:cvv+card_number,10:anydesk,11:bitcoin,12:account_number+pan, rule hits 11R3,12R4. AB2 strict 5/9, all 8/15, negations 3/3, false advice 0/3, misses 1:otp,2:otp,6:upi_pin,9:cvv,10:anydesk,12:account_number+pan, rule hits 3R1,5R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
+
+Signal check after isolated runs — 20 ms nonoverlapping frames above 400 PCM16 RMS, diagnostic only. All scored segments had at least 920 ms active, with no full-scale clips. AB2 between line 3 and 5 (12.8–16.8 s) just 40 ms above 400, 140 ms above 32, max frame RMS 870. At 2.8–5.4 s only 160 ms above 400. Direct decodes of the gaps gave no evidence for the disputed advice. It is impossible to tell if never read or missing before WAV. No demonstrated VAD drop. In AB1, 280 ms of activity in the 500 ms before line 9, but adding it did not recover CVV. Most other missed turns had 0–100 ms outside at either edge. Word-level signal quality cannot be certified. No real benign controls assigned. No PIN correction applied.
+Variants: lead = 500 ms extra real audio before each turn. Tail = 500 ms extra after. English = en language option on same samples. Slow = 0.8x by linear resampling (also changes pitch). Lead lost the AB1 PIN request rule, tail lost PIN and gift rules. English gained line 4 OTP on identical audio but lost a password and OTP rule and introduced PIN on line 1. Slow lost a negation. All rejected.
+
+Run emphasis alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 5/10, all 9/16, negations 4/4, false advice 0/4, misses 3:otp,4:otp,5:upi_pin,6:upi_pin,9:cvv,10:anydesk,12:pan, rule hits 1R1,7R1,9R1,11R3,12R4. AB2 strict 7/9, all 10/15, negations 3/3, false advice 0/3, misses 6:upi_pin,8:password,10:anydesk,11:bitcoin,12:pan, rule hits 1R1,3R1,5R1,7R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
+
+Final review — emphasis 0.95 added one AB1 password request hit but lost AB2 bitcoin. No candidate clearly better. Original APK hash unchanged. Debug/release/test builds passed and 135 JVM tests passed. Six paired configurations, 12 targeted probe instrumentation passes. All five variants used the original VAD windows as fixed timing references. Zero new false advice matches, unknown real benign/noise rate. Diagnostic cache files created by the probes removed on the phone. Latest probe is aggregate-only by default. Local run logs under ignored build/rollback/AB1-*-probe.log and AB2 equivalents. Use only confirmed aliases and WAVs. See GATE1.md for expected vs decoded and release decision.
