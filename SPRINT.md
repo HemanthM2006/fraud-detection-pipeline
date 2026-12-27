@@ -4,7 +4,11 @@
 
 Open C:\WorkSpace\scam-call-guard-android on this computer. User authorized implementation of C:\Users\shiv2\Downloads\CODEX_MASTER_PROMPT.md following AGENTS.md and docs/BUILD_GUIDE.md. Keep this report current before context runs low. Phase 6 only per docs/AUDIT.md numbering. No Phase 7. Do not push, upload audio, transcripts or numbers, or use real credentials, emergency or financial-service numbers. No call claims without human evidence.
 
-## Latest checkpoint · see GATE1.md and the experiment ledger below
+## Final status · 0.6.3 Fast · see final demo phase at end of file
+
+AB3 and AB4 have now been replayed exactly once each under later user authorization. No further replay. See DEMO.md, PHONE_CHECKS.md and SUMMARY.pdf. Stop all work except rehearsal at 08:00 IST December 28.
+
+## Historical checkpoint · superseded
 
 AB1 and AB2 Fast baseline measured on 23 usable prompts. AB2 line 4 unverified after gap checks. Exclude it. AB3 friend and AB4 owner stay sealed even after freeze unless user explicitly authorizes opening. No older WAVs or screenshots for further work. No production changes. Keep original signed 0.6.3 Fast. No release candidate. Gate 1 baseline recorded with limitations. Live delay, real negative controls and exact word timing unavailable. Do not infer zero false matches outside advice.
 
@@ -104,3 +108,18 @@ Variants: lead = 500 ms extra real audio before each turn. Tail = 500 ms extra a
 Run emphasis alone vs Fast baseline. Same 23 segments, two diagnostic gaps excluded. AB1 strict 5/10, all 9/16, negations 4/4, false advice 0/4, misses 3:otp,4:otp,5:upi_pin,6:upi_pin,9:cvv,10:anydesk,12:pan, rule hits 1R1,7R1,9R1,11R3,12R4. AB2 strict 7/9, all 10/15, negations 3/3, false advice 0/3, misses 6:upi_pin,8:password,10:anydesk,11:bitcoin,12:pan, rule hits 1R1,3R1,5R1,7R1,9R1,10R2,11R3,12R4. No verified benign/noise calls.
 
 Final review — emphasis 0.95 added one AB1 password request hit but lost AB2 bitcoin. No candidate clearly better. Original APK hash unchanged. Debug/release/test builds passed and 135 JVM tests passed. Six paired configurations, 12 targeted probe instrumentation passes. All five variants used the original VAD windows as fixed timing references. Zero new false advice matches, unknown real benign/noise rate. Diagnostic cache files created by the probes removed on the phone. Latest probe is aggregate-only by default. Local run logs under ignored build/rollback/AB1-*-probe.log and AB2 equivalents. Use only confirmed aliases and WAVs. See GATE1.md for expected vs decoded and release decision.
+
+## Final demo phase · 27 Dec 19:02 IST
+Step 1 PASS. guard-063-rollback.apk and installed OnePlus com.scamcallguard.demo both 0.6.3 code 9, identical SHA-256 0CD942A437B83BC41F41F547B5FB6DE58AB939FB509C19338D5553279129CC13. apksigner verified v2, certificate SHA-256 db88a5a788a4278769957c505c87316854a9f2fd0944232224ab6d2b3cba16e5. No app installation or data clearing. User now authorizes one Fast replay per held-out recording. Stop all work except rehearsal at 08:00 IST Dec 28.
+
+Step 2 precommit. User confirmed both read lines 1–12 once. AB3 friend, AB4 owner. No transcript previews. Local in-memory RMS timing only before decoding, matched by cadence and order. Approximate intervals, no post-score reassignment. 10 credentials, 16 total targets, four advice negatives per take. Count dropped prompts against reference, no extrapolation from unassigned output. No verified benign/noise or live delay labels. Timing windows in ms [[[1680,2980],[7060,8620],[10740,13640],[17180,19040],[23220,24660],[28200,29900],[33640,34580],[35860,39180],[43240,45520],[50420,51800],[55520,57400],[61120,64040]],[[2360,3580],[7240,8440],[11980,13760],[18900,20000],[24260,25440],[29020,30760],[34320,35340],[38920,40560],[44860,46700],[50820,52120],[56360,58160],[61960,64600]]]
+
+Step 2 COMPLETE. Authorization consumed, never rerun. Original installed 0.6.3 Fast offline replay once each. AB3 friend 2/10 credentials, 4/16 all targets, 4/4 negatives, 0/4 false advice, 0/12 dropped, 4 unassigned segments (0 matches). AB4 owner 7/10 credentials, 11/16 all targets, 3/4 negatives, 0/4 false advice, 0/12 dropped, 4 unassigned (1 rule match, correctness unknown). Combined held-out 9/20, 15/32, 7/8, 0/8, 0/24. No merges. Real benign/noise and live latency unmeasured in replay. Keep separate from tuning. No tuning or second pass.
+
+Step 3. PHONE_CHECKS.md gives six sequential checks. No live human observations received yet. Live displayed delay UNTESTED, request UNTESTED, harmless line UNTESTED, hang-up UNTESTED, next-call reset UNTESTED, offline call UNTESTED. Do not count a replay as a live test. Update if the presenter supplies results before the freeze.
+
+Step 4. Root DEMO.md contains the three-minute live script and labelled prerecorded results. Do not use docs/DEMO.md, which describes Phase 2 simulations.
+Step 5. SUMMARY.md and SUMMARY.pdf completed. Single-page PDF rendered and visually checked. No production, rule, setting default or installed APK changes. No further tests on held-out files.
+Rehearsal 27 Dec 19:16 IST. Check 1 capture FAILED. No live delay samples (n=0). Guard logged Not protected · Enable accessibility at 19:16:33 and 19:16:37. Android listed the service as enabled but crashed. Rebind and recheck. Checks 2–6 pending.
+27 Dec 19:33 IST OnePlus Fast live rehearsal after accessibility recovery. Check 1 PASS retry. Three final MIXED Sherpa log delays match screenshots, 857/757/674 ms, mean 762.7 ms. Check 2 FAIL for consistency. Screenshots show possible secret request on 1 and 3, missed OTP on 2. Checks 3–6 pending.
+Account switch 27 Dec 19:36 IST. Read HANDOFF.md first. Next action is check 3, harmless speech. Checks 1 and 2 recorded above. Held-out authorization exhausted. Production unchanged.
