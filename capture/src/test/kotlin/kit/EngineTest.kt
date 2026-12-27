@@ -6,6 +6,30 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class EngineTest {
+    @Test fun levelerImprovesQuietPassagesWithoutChangingZerosOrClippingPeaks() {
+        val leveler = MixedLeveler()
+        repeat(40) {
+            val quiet = ShortArray(320) { if (it % 2 == 0) 1147 else -1147 }
+            leveler.apply(quiet)
+            if (it == 39) assertTrue(quiet.last().toInt() in -2294..-1500)
+        }
+        val peaks = shortArrayOf(32767,-32768,0)
+        leveler.apply(peaks)
+        assertArrayEquals(shortArrayOf(32767,-32768,0),peaks)
+        val silence = ShortArray(320)
+        leveler.apply(silence)
+        assertArrayEquals(ShortArray(320),silence)
+    }
+    @Test fun twoWayAutomaticSkipsReceiverWhenWifiIsOff() = runBlocking {
+        val own = Fake(EngineId.OWN_VOICE)
+        val speaker = Fake(EngineId.SPEAKER)
+        fun options(allowed: Boolean) = EngineSelector(listOf(CleanEngine(FakeAdb(false)) { true },own,speaker)
+            .filter { automaticReady(it.id,true,true,allowed,bothVoices=true) })
+        assertNull(options(false).select(call))
+        assertSame(speaker,options(true).select(call.copy(speakerRequested=true)))
+        assertFalse(automaticReady(EngineId.SPEAKER,true,false,true,true))
+        assertTrue(automaticReady(EngineId.OWN_VOICE,true,true,true,false))
+    }
     @Test fun mixedHelperHasAnIndependentTrackContract() {
         val mixed = SilenceWatchdog(EngineId.CLEAN,true)
         repeat(150) { mixed.accept(frame(Track.MIXED,320)) }

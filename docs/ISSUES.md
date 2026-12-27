@@ -34,6 +34,14 @@ The original Compose UI test dependency selected an Espresso version that called
 - Android UI automation temporarily disconnected accessibility on this AVD. A single rebind can now resume after releasing the old recorder. Persistent disconnection fails visibly and requires a new signal test. Use adb screencap and service diagnostics instead of uiautomator dump during audio trials.
 - Safe-mode cleanup is attempted after failure, pause and end. If Android kills the process during debugging, the recovery marker is checked at the next launch. Verify the three switches manually. Always armed maintenance is process-bound and can be interrupted by Android or an untrusted network.
 
+## Phase 4 · OnePlus speaker fallback and extended test
+
+Android denied the paired helper's mixed input twice at startup. No audio was obtained. The original dim display kept both voices audible for 56.76 s in Clip P. Its brightness and local voice level still need improvement.
+
+The new optional guard requests 1% window brightness on black, subject to the phone's minimum. It keeps the display on and replaces call controls until a hold or Back. It is not a device lock. The timer counts delivered speaker frames. Check against wall time and microphone logs for missing intervals.
+
+Balance speaker audio uses clip M's measured RMS as a level reference. The additional gain is limited to 2× and constrained by each frame's peak. It affects quiet passages, including room noise. It cannot isolate voices in overlapping speech. Both voices only excludes receiver-only capture from automatic selection and still requires speaker confirmation and permission. These changes need phone testing.
+
 ## OnePlus screen-off retest · Clip O
 
 The capture service survived, but Android silenced microphone input for 69.18 seconds. Both voices were clear on either side of a noticeable jump. A CPU wake lock does not grant microphone access. See [Android 11 audio policy](https://android.googlesource.com/platform/frameworks/av/+/refs/heads/android11-release/services/audiopolicy/service/AudioPolicyService.cpp) and [audio input sharing](https://developer.android.com/media/platform/sharing-audio-input). The precise OEM decision remains unknown.

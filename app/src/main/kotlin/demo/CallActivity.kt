@@ -23,12 +23,12 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import phone.*
 
-@Composable fun PhoneTheme(theme: String, content: @Composable () -> Unit) {
+@Composable fun PhoneTheme(theme: String, guarded: Boolean = false, content: @Composable () -> Unit) {
     val night = if (theme == "System") isSystemInDarkTheme() else theme == "Dark"
     CompositionLocalProvider(dark provides night, large provides (LocalDensity.current.fontScale >= 1.3f),
         motion provides android.animation.ValueAnimator.areAnimatorsEnabled()) {
         GuardTheme(night) {
-            Surface(Modifier.fillMaxSize()) {
+            Surface(Modifier.fillMaxSize(),color=if (guarded) Color.Black else MaterialTheme.colorScheme.surface) {
                 Box(Modifier.safeDrawingPadding().imePadding(),contentAlignment = Alignment.Center) { content() }
             }
         }
@@ -49,39 +49,65 @@ class CallActivity : ComponentActivity() {
             val line = lines.foreground()
             val prefs by settings.data.catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }.collectAsState(null)
             if (line == null) LaunchedEffect(Unit) { finishAndRemoveTask() }
-            else PhoneTheme(prefs?.get(Keys.theme) ?: "System") {
+            else key(line.id,line.ringing) {
+                val controller = (application as GuardApp).controller
+                val speakerId by controller.speakerSession.collectAsState()
+                val audio by Session.audio.collectAsState()
+                val others = lines.filter { it.id != line.id && !it.finished }
+                val speakerActive = speakerId == line.id && line.active && others.isEmpty() &&
+                    audio?.route == CallAudioState.ROUTE_SPEAKER && line.identity?.decision?.eligible == true
+                var dim by remember(speakerActive) { mutableStateOf(false) }
+                PhoneTheme(prefs?.get(Keys.theme) ?: "System",dim) {
                 Box(Modifier.widthIn(max = 620.dp)) {
-                    key(line.id, line.ringing) { CallView(line, lines.filter { it.id != line.id && !it.finished }) }
+                    if (dim) {
+                        val seconds by controller.capturedSeconds.collectAsState()
+                        val status by controller.status.collectAsState()
+                        val view = LocalView.current
+                        DisposableEffect(view) {
+                            val prior = window.attributes.screenBrightness
+                            val priorKeep = view.keepScreenOn
+                            view.keepScreenOn = true
+                            window.attributes = window.attributes.apply { screenBrightness = 0.01f }
+                            onDispose {
+                                view.keepScreenOn = priorKeep
+                                window.attributes = window.attributes.apply { screenBrightness = prior }
+                            }
+                        }
+                        GuardScreen(seconds,status) { dim = false }
+                    } else CallView(line,others,speakerActive) { dim = true }
+                }
                 }
             }
         }
     }
 }
 
-@Composable private fun CallView(line: LineState, others: List<LineState>) {
+@OptIn(ExperimentalFoundationApi::class)
+@Composable fun GuardScreen(seconds: Long, status: String, unlock: () -> Unit) {
+    BackHandler { unlock() }
+    var hint by remember { mutableStateOf(false) }
+    val muted = Color(0xffa3afc1)
+    Column(Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Label("Speaker audio captured",16,muted,center=true)
+        Label("%02d:%02d".format(seconds / 60,seconds % 60),36,Color.White,numeric=true)
+        Label(status,14,muted,center=true)
+        Spacer(Modifier.height(40.dp))
+        Box(Modifier.clip(round).background(Color(0xff19222f))
+            .combinedClickable(onLongClickLabel="Show call controls",onLongClick=unlock,onClick={ hint = true })
+            .padding(horizontal=22.dp,vertical=18.dp)) {
+            Label("Hold for call controls",17,Color.White,true,center=true)
+        }
+        Label(if (hint) "Keep holding the button or use Back" else "Touch guard on · Back also unlocks",
+            14,muted,center=true,mod=Modifier.padding(top=16.dp))
+    }
+}
+
+@Composable private fun CallView(line: LineState, others: List<LineState>, speakerActive: Boolean, dim: () -> Unit) {
     val context = LocalContext.current
     val audio by Session.audio.collectAsState()
     val error by Session.error.collectAsState()
     val keypad by GuardCalls.dialpad.collectAsState()
-    val controller = (context.applicationContext as GuardApp).controller
-    val speakerId by controller.speakerSession.collectAsState()
-    val speakerActive = speakerId == line.id && line.active && others.isEmpty() &&
-        audio?.route == CallAudioState.ROUTE_SPEAKER && line.identity?.decision?.eligible == true
-    var dim by remember(speakerActive) { mutableStateOf(false) }
-    if (speakerActive && dim) {
-        val window = (context as CallActivity).window
-        val view = LocalView.current
-        DisposableEffect(window,view) {
-            val prior = window.attributes.screenBrightness
-            val priorKeep = view.keepScreenOn
-            view.keepScreenOn = true
-            window.attributes = window.attributes.apply { screenBrightness = 0.08f }
-            onDispose {
-                view.keepScreenOn = priorKeep
-                window.attributes = window.attributes.apply { screenBrightness = prior }
-            }
-        }
-    }
     val wait by GuardCalls.waitForDigits.collectAsState()
     val red = if (dark.current) Color(0xfff2b8b5) else Color(0xffb3261e)
     val onRed = if (dark.current) Color(0xff601410) else Color.White
@@ -125,7 +151,7 @@ class CallActivity : ComponentActivity() {
             if (line.active && line.identity?.decision?.eligible == true && others.isEmpty()) AudioPanel(line.id)
             else Badge("Not protected · No listening or analysis",Risk.Paused)
             if (speakerActive) {
-                Line("Keep screen on and dim","Locking may interrupt audio. Keep this screen visible.",checked=dim) { dim = !dim }
+                Line("Dim screen & guard touches","Keeps screen awake. Use Back to restore controls.","lock",click=dim)
             }
         }
         if (error.isNotEmpty()) Label(error,color = MaterialTheme.colorScheme.error)

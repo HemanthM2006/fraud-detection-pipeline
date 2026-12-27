@@ -125,18 +125,50 @@ internal fun boostQuietAudio(pcm: ShortArray) {
     }
 }
 
-fun automaticReady(id: EngineId, passed: Boolean, confirmed: Boolean, speakerAllowed: Boolean) =
-    passed && confirmed && (id != EngineId.SPEAKER || speakerAllowed)
+// Level whole passages, never infer speaker identity. Reference is the boosted caller
+// RMS in OnePlus clip M. Smooth gain increases over successive 20 ms frames.
+internal class MixedLeveler {
+    private var gain = 1.0
+    fun apply(pcm: ShortArray) {
+        var peak = 0
+        var energy = 0.0
+        for (sample in pcm) {
+            val x = sample.toInt()
+            peak = maxOf(peak,kotlin.math.abs(x))
+            energy += x * x
+        }
+        if (peak == 0) {
+            gain = 1.0
+            return
+        }
+        val rms = kotlin.math.sqrt(energy / pcm.size)
+        val desired = kotlin.math.sqrt(2935.94 / rms).coerceIn(1.0,2.0)
+        val headroom = maxOf(1.0,32767.0 / peak)
+        val start = minOf(gain,headroom)
+        gain = minOf(headroom,if (desired < start) desired else start + (desired - start) / 10)
+        for (i in pcm.indices) {
+            val scale = start + (gain - start) * (i + 1) / pcm.size
+            pcm[i] = (pcm[i] * scale).toInt().coerceIn(-32768,32767).toShort()
+        }
+    }
+}
+
+fun automaticReady(id: EngineId, passed: Boolean, confirmed: Boolean, speakerAllowed: Boolean,
+                   bothVoices: Boolean = false) =
+    passed && confirmed && (id != EngineId.SPEAKER || speakerAllowed) &&
+        (!bothVoices || id != EngineId.OWN_VOICE)
 
 class VoiceEngine(override val id: EngineId, private val ready: () -> Boolean,
                   private val rebind: () -> Unit, private val route: suspend (Boolean) -> Unit,
-                  private val gate: MicGate, private val boost: Boolean) : CaptureEngine {
+                  private val gate: MicGate, private val boost: Boolean,
+                  private val balance: Boolean = false) : CaptureEngine {
     init { require(id != EngineId.CLEAN) }
     private var switched = false
     override suspend fun isAvailable() = ready() && VoiceService.current != null
     override fun start(call: ProtectedCall) = flow {
         call.verify()
         val speaker = id == EngineId.SPEAKER
+        val leveler = if (speaker && balance) MixedLeveler() else null
         if (speaker) {
             check(call.speakerRequested) { "Speaker not requested" }
             switched = true
@@ -153,6 +185,7 @@ class VoiceEngine(override val id: EngineId, private val ready: () -> Boolean,
                 call.verify()
                 val frame = bytes.audio(track,index++ + gate.dropped)
                 if (boost) boostQuietAudio(frame.pcm)
+                leveler?.apply(frame.pcm)
                 emit(frame)
             }
             check(!reconnecting) { "Accessibility repeatedly disconnected" }
