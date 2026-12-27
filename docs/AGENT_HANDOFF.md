@@ -1,5 +1,7 @@
 # Scam Call Guard — Phase 6 rules-only trial
 
+**Current checkpoint** — [Account handoff](ACCOUNT_HANDOFF.md). The 0.6.1 update and setup are complete. Caller-only results are pending. The installation instructions below are historical.
+
 Current focus is speech accuracy before continuing detection tests. Tests 2, 2B and 2C are recorded in DETECTION.md. The owner confirmed substitution errors with both voices. Version 0.6.1 has an optional offline comparison in debug review. It has passed the [synthetic check](SPEECH.md) and needs an in-place OnePlus update and phone retest. Version 0.6 is the last confirmed phone installation. Do not infer that suggestions affect rule inputs.
 
 The owner approved Phase 6. The Phase 5 retest and cleanup finished. See [the measured results](PHASE5_RESULTS.html). All six review entries were confirmed, including two extra turns. The owner cleared review and turned off temporary trial and debugging settings.
