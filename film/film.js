@@ -14,26 +14,56 @@ for(let i=0;i<36;i++){
   wave.append(path)
 }
 let smooth
-function playAt(second){
-  if(second!==undefined) video.currentTime=second
-  if(video.ended) video.currentTime=0
-  video.play().catch(()=>video.focus())
-  const screen=document.querySelector('#screen')
-  if(smooth) smooth.scrollTo(screen,{offset:-24})
-  else screen.scrollIntoView({block:'center'})
-  video.focus({preventScroll:true})
+const player=document.querySelector('dialog')
+const prev=document.querySelector('#prev')
+const next=document.querySelector('#next')
+const fallback=document.querySelector('#fallback')
+let active=0
+const names=rows.map(row=>row.firstChild.textContent.trim())
+function highlight(index){
+  active=index
+  rows.forEach((row,i)=>{
+    if(i===index) row.setAttribute('aria-current','true')
+    else row.removeAttribute('aria-current')
+  })
+  document.querySelector('#now').textContent='0'+(index+1)+' / '+names[index].toUpperCase()
+  prev.disabled=index===0
+  next.disabled=index===rows.length-1
 }
+function playAt(index){
+  if(!player.open){
+    player.showModal()
+    smooth?.stop()
+  }
+  if(index!==undefined){
+    highlight(index)
+    video.currentTime=Number(rows[index].dataset.time)
+  }else if(video.ended) video.currentTime=0
+  fallback.hidden=true
+  video.play().catch(error=>{
+    if(error.name!=='AbortError') fallback.hidden=false
+  })
+}
+rows.forEach((row,i)=>{
+  const img=new Image()
+  img.alt=''
+  img.src='scene-'+row.dataset.time+'.jpg'
+  row.prepend(img)
+  row.onclick=()=>playAt(i)
+})
 document.querySelector('#play').onclick=()=>playAt()
-rows.forEach(row=>row.onclick=()=>playAt(+row.dataset.time))
-let previous
-video.ontimeupdate=()=>{
-  const current=rows.filter(row=>+row.dataset.time<=video.currentTime).pop()
-  if(previous===current)return
-  previous?.removeAttribute('aria-current')
-  current.setAttribute('aria-current','true')
-  document.querySelector('#now').textContent='0'+(rows.indexOf(current)+1)+' / '+current.firstChild.textContent.toUpperCase()
-  previous=current
+document.querySelector('#close').onclick=()=>player.close()
+player.onclose=()=>{video.pause();smooth?.start()}
+player.onclick=e=>{
+  if(e.target===player) player.close()
 }
+prev.onclick=()=>playAt(active-1)
+next.onclick=()=>playAt(active+1)
+video.ontimeupdate=()=>{
+  const i=rows.filter(row=>Number(row.dataset.time)<=video.currentTime).length-1
+  if(i>=0 && active!==i) highlight(i)
+}
+highlight(0)
 if(window.gsap && window.ScrollTrigger && window.Lenis){
   gsap.registerPlugin(ScrollTrigger)
   gsap.matchMedia().add(motion.media,()=>{
@@ -45,7 +75,7 @@ if(window.gsap && window.ScrollTrigger && window.Lenis){
     gsap.from('h1 span,#intro p,#play',{y:24,opacity:0,duration:.8,stagger:.09,ease:'power3.out'})
     gsap.from('#wave path',{opacity:0,stagger:.018,duration:1})
     gsap.to('#wave',{yPercent:19,scrollTrigger:{trigger:'#intro',start:'top top',end:'bottom top',scrub:true}})
-    gsap.from('video',{scale:.92,scrollTrigger:{trigger:'video',start:'top bottom',end:'top 20%',scrub:.35}})
+
     rows.forEach(row=>gsap.from(row,{x:-15,duration:.5,scrollTrigger:{trigger:row,start:'top 98%'}}))
     return ()=>{gsap.ticker.remove(frame);smooth.destroy();smooth=null}
   })

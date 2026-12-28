@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pause before you share • Scam Call Guard</title>
 <meta name="description" content="Watch a two-minute walkthrough of Scam Call Guard, an Android research prototype for English and Hinglish calls.">
 <meta property="og:image" content="/poster.jpg">
@@ -8,17 +10,26 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
-<script defer src="film.js"></script></head>
-<body><header><strong><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path fill="#b9c1ff" d="M15 1 29 6v10Q29 27 15 33 1 27 1 16V6Z"/><path d="m8 16 5 5 9-10" fill="none" stroke="#101325" stroke-width="3"/></svg>Scam Call Guard</strong><a href="#chapters">Chapters ↓</a></header>
-<main><section id="intro">
+<script defer src="film.js"></script>
+</head>
+<body>
+<div id="top">
+<header>
+<strong><svg width="27" height="32" viewBox="0 0 30 34" aria-hidden="true"><path fill="#b9c1ff" d="M15 1 29 6v10Q29 27 15 33 1 27 1 16V6Z"/><path d="m8 16 5 5 9-10" fill="none" stroke="#101325" stroke-width="3"/></svg>Scam Call Guard</strong>
+<a href="#chapters">Chapters <span aria-hidden="true">↓</span></a>
+</header>
+<section id="intro" aria-label="Product film">
 <svg id="wave" viewBox="0 0 1200 460" aria-hidden="true" preserveAspectRatio="none"></svg>
-<small>PRODUCT FILM &nbsp; / &nbsp; 02:00</small>
+<small>ANDROID &nbsp; / &nbsp; PRODUCT FILM</small>
 <h1><span>Pause before</span> <span>you share.</span></h1>
 <p>What happens when an unfamiliar caller asks for your OTP?</p>
-<button id="play">▶ &nbsp; Watch the film</button></section>
-<section id="screen" aria-label="Product film"><video controls playsinline preload="metadata" poster="poster.jpg" src="Scam-Call-Guard.mp4" aria-label="Scam Call Guard product walkthrough with on-screen text and instrumental music"></video>
-<div class="meta"><small id="now" aria-live="polite">01 &nbsp; / &nbsp; THE REQUEST</small><a href="Scam-Call-Guard.mp4" download>Download film ↓</a></div></section>
-<section id="chapters"><h2>Inside the film</h2>
+<button id="play"><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path fill="currentColor" d="M1 1v16L15 9Z"/></svg>Watch the film <time>02:00</time></button>
+</section>
+<a class="scroll" href="#chapters" aria-label="Explore film chapters"><svg width="24" height="32" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1v28m-8-8 8 8 8-8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+</div>
+<main id="chapters">
+<div class="title"><small>SCENE INDEX &nbsp; / &nbsp; 07</small><h2>Inside the film</h2><p>Choose a chapter to start watching from that moment.</p><a href="Scam-Call-Guard.mp4" download>Download film ↓</a></div>
+<div class="list">
 <button data-time="0">The request <time>00:00</time></button>
 <button data-time="8">Setting up the phone <time>00:08</time></button>
 <button data-time="36">An unfamiliar caller <time>00:36</time></button>
@@ -26,5 +37,13 @@
 <button data-time="64">After the call <time>01:04</time></button>
 <button data-time="80">Offline speech and privacy <time>01:20</time></button>
 <button data-time="108">What a warning means <time>01:48</time></button>
-</section></main>
-<footer>Scam Call Guard is an Android research prototype for English and Hinglish calls. The film uses simulated calls and sample alerts. A warning can be wrong, and a missed warning doesn’t mean a call is safe.<a href="#intro">Back to top ↑</a></footer></body></html>
+</div>
+</main>
+<footer><p>Scam Call Guard is an Android research prototype for English and Hinglish calls. The film uses simulated calls and sample alerts. A warning can be wrong, and a missed warning doesn’t mean a call is safe.</p><a href="#top">Back to top ↑</a></footer>
+<dialog aria-label="Scam Call Guard film">
+<div class="bar"><small id="now" aria-live="polite">01 / THE REQUEST</small><button id="close" aria-label="Close film" autofocus>×</button></div>
+<video controls playsinline preload="none" poster="poster.jpg" src="Scam-Call-Guard.mp4" aria-label="Scam Call Guard walkthrough with on-screen text and instrumental music"></video>
+<div class="bar"><button id="prev">← Previous</button><a hidden id="fallback" href="Scam-Call-Guard.mp4">Open MP4</a><button id="next">Next →</button></div>
+</dialog>
+<noscript><a href="Scam-Call-Guard.mp4">Open the product film</a></noscript>
+</body></html>
