@@ -1,0 +1,27 @@
+@font-face{font-family:Jakarta;src:url(plusjakartasans.ttf);font-display:swap}
+*{box-sizing:border-box}
+body{background:#090a12;color:#f7f7ff;margin:auto;width:min(90%,1180px);font:16px Jakarta,Arial,sans-serif}
+header,footer,.meta,strong,button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:86px;border-bottom:1px solid #292a38}
+a{color:#c8ccff;text-decoration:none;white-space:nowrap;padding:12px 0;font-size:14px}
+a:hover{text-decoration:underline}
+#intro{text-align:center;padding:clamp(54px,7vw,102px) 0;position:relative;isolation:isolate}
+#wave{position:absolute;inset:0 -5%;width:110%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,#000,transparent 40% 60%,#000);stroke:#939cff;stroke-width:1;fill:none}
+small,time{font:12px monospace;letter-spacing:.13em;color:#b3baff}
+h1{font-size:clamp(46px,8.6vw,118px);line-height:1;letter-spacing:-.071em;margin:24px 0;font-weight:700}
+span{display:block}
+span+span{color:#b5baff}
+p,footer{color:#bfc0d0;line-height:1.65;text-wrap:balance}
+button{background:none;color:inherit;border:none;cursor:pointer;font:inherit}
+#play{margin:28px auto 0;background:#c4c8ff;color:#11132a;border-radius:50px;font-weight:700;padding:18px 29px}
+#play:hover{background:white}
+#screen{scroll-margin:5vh}
+video{background:black;width:100%;aspect-ratio:16/9;max-height:81svh;display:block;border-radius:18px;box-shadow:0 0 85px #556aff26}
+.meta{padding:10px 0}
+#chapters{padding:70px 0 90px;max-width:880px;margin:auto}
+h2{font-size:clamp(34px,5vw,66px);letter-spacing:-.055em}
+#chapters button{text-align:left;border-top:1px solid #303142;width:100%;padding:22px 0;font-size:clamp(17px,2vw,25px)}
+#chapters button:hover,[aria-current=true]{color:#b5baff;background:#141627}
+time:after{content:' ↗'}
+footer{border-top:1px solid #303142;padding:34px 0;gap:10%;font-size:14px}
+@media(max-width:600px){header,strong{font-size:14px;gap:6px}footer{display:block}footer a{display:block}small,time,.meta a{font-size:11px}#wave{opacity:.5}video{border-radius:9px}#chapters{padding:30px 0}}

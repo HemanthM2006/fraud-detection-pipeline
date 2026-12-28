@@ -19,8 +19,8 @@ These **simulated screens** use sample data. The live build shows an inline warn
 
 ## Try it
 
-1. **Install** the team’s 0.6.3 debug APK on a spare phone. The [setup guide](docs/TEAM_GUIDE.md) covers permissions, model import and troubleshooting. The APK and speech weights are distributed separately from Git.
-2. **Explore without calling.** Tap **Demo** on the phone screen, then **Demo** again on Welcome. Search **17** for the alert and tap **End call** to see the summary. The [illustrated guide](docs/TEAM_GUIDE.pdf) covers all 32 screens.
+1. **Install** the [0.6.3 debug APK](https://github.com/HemanthM2006/fraud-detection-pipeline/releases/download/v0.6.3-demo/guard-063-rollback.apk) on a spare phone. The [setup guide](docs/TEAM_GUIDE.md) covers permissions, model import and troubleshooting. Only the optional live test needs the private speech files.
+2. **Explore without calling.** Tap **Demo** on the phone screen, then **Demo** again on Welcome. Search **17** for the alert and tap **End call** to see the summary. The [illustrated guide](docs/TEAM_GUIDE.pdf) shows installation and the demo on pages 1–2.
 3. **Run a consented phone test.** Complete the offline setup first. Keep WAV saving off. Answer an ordinary call from an unsaved, untrusted number and choose **Test audio → Use speaker for this call**. Follow the [script](DEMO.md) without sharing real credentials.
 
 ## How live warnings work
